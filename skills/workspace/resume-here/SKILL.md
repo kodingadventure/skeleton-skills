@@ -50,13 +50,13 @@ Short:
 
 ### 5. Start
 
-**Drift first.** Once the user confirms the mapping, bring the workspace up to date with the `pause-here` skill's steps from "Reconcile what happened" to "Rewrite `WHATNEXT.md`" (if the `pause-here` skill is not installed, update `WHATNEXT.md` State now and Next steps, and the `INDEX.md` row), then re-read the new next step 1.
+**Drift first.** Once the user confirms the mapping, bring the workspace up to date with the `pause-here` skill's steps from "Reconcile what happened" to "Rewrite `WHATNEXT.md`" (if the `pause-here` skill is not installed, update `WHATNEXT.md` State now and Next steps, and the `INDEX.md` row), then run the **Fresh session** check below before anything else: the catch-up is a finished step. When it does not hold, re-read the new next step 1.
 
 Take next step 1 (or what the argument asks for instead), under the repo's own rules and the guardrails. A step that belongs to the user — a manual test, a decision, a message to someone — becomes guidance: tell them exactly what to do and what to report back.
 
 From here on, the workspace's conventions in `CONTEXT.md` apply: settled decisions go into `CONTEXT.md` (with their `ADR:` tag) and `TRACKER.md`, each finished next step updates `WHATNEXT.md` and this workspace's row in the root `INDEX.md` — by rewriting `State now` and `Next steps`, never by patching around them: a finished step is deleted (not struck through, not kept as "done" or numbered 0), and a half-done step keeps only what remains (the full rules are in the `pause-here` skill's "Rewrite `WHATNEXT.md`" step) — and `/pause-here` closes the session when those files are behind (new findings, open questions, a half-done step, a handoff to write). If every finished step already updated them as it went, the session can end without it: the next `/resume-here` reads the same files.
 
-**Fresh session.** At the end of each finished next step, after `WHATNEXT.md` and the `INDEX.md` row are updated, and only there, check three signals:
+**Fresh session.** At the end of the drift catch-up and of each finished next step, after `WHATNEXT.md` and the `INDEX.md` row are updated, and only there, check three signals:
 
 1. the step or topic just finished;
 2. the next step can start from the workspace files alone (`WHATNEXT.md`, the plan), without this conversation;
