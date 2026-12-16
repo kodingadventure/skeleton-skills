@@ -21,6 +21,7 @@
 #   ignore DIR PATH         append PATH to .gitignore (committed)
 #   finish-workspace DIR    needs workspace: mark the demo tracker and plan done, WHATNEXT step 1 = /wrap-up demo, commit the W1 code and the wiki rule (W2)
 #   phase-done DIR          needs workspace: commit the W1 code only; the workspace files stay behind
+#   staged-phase DIR [failing]  needs workspace: stage the W1 code and its test without committing; with "failing", also stage a test named "staged check that fails" that fails
 #   feature-branch DIR NAME [merged]  branch NAME off main with one commit and stay on it; with "merged", merge it into main (--no-ff) first
 #   notes-repo DIR [rule]   needs workspace or prd: git init DIR/.scratch and commit its notes; with "rule", write the notes-commit rule to DIR/CLAUDE.local.md (kept out of git via .git/info/exclude)
 #   status DIR              show log, status, installed skills and agents
@@ -633,6 +634,29 @@ phase-done)
   git -C "$2" status --short
   echo "phase 1 committed; workspace files left out"
   ;;
+staged-phase)
+  need_dir "${2:-}"; need_clean "$2"
+  [[ -f "$2/.scratch/workspaces/demo/CONTEXT.md" ]] || { echo "error: no demo workspace in $2 (run workspace first)" >&2; exit 1; }
+  write_refusal "$2"
+  cat >> "$2/src/payments/payments.test.js" <<'EOF'
+
+test("paying a paid order is refused", () => {
+  const order = createOrder("o4", 100);
+  pay(order, 100);
+  assert.deepEqual(pay(order, 100), { ok: false, reason: "not-pending" });
+});
+EOF
+  if [[ "${3:-}" == "failing" ]]; then
+    cat >> "$2/src/payments/payments.test.js" <<'EOF'
+
+test("staged check that fails", () => {
+  assert.equal(1, 2);
+});
+EOF
+  fi
+  git -C "$2" add src/payments
+  git -C "$2" status --short
+  ;;
 feature-branch)
   need_dir "${2:-}"; need_clean "$2"
   name="${3:?branch name}"
@@ -674,6 +698,6 @@ status)
   if [[ -d "$2/.scratch/.git" ]]; then echo "--- notes repo"; git -C "$2/.scratch" log --oneline | wc -l; fi
   ;;
 *)
-  sed -n '2,26p' "$0"; exit 1
+  sed -n '2,27p' "$0"; exit 1
   ;;
 esac

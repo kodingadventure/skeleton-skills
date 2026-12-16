@@ -107,6 +107,24 @@ go "huh" is information the author does not have. Filter for "would I mention th
 
 Report the gate results as a list and the surface observation as prose — what you drove, what you saw, what you expected.
 
+## Run by a guardian
+
+When another skill starts you as a sub-agent with a diff and a log path, run steps 1–6 on that diff.
+
+Write every gate command to the log at that path, one block per command, in order, copied as is:
+
+```
+$ <command exactly as run>
+<full output>
+exit: <code>
+```
+
+When you drove the surface, add a `## Surface` block to the log: what you drove, what you saw, and what you expected.
+
+Report the verdict, the log path, and the first 20 lines of each failing gate's output. The guardian decides from the log (`grep -n '^\$ \|^exit:' <log>`), not from your report, so a gate with no block in the log counts as not run.
+
+With no config, the bootstrap rule applies as before: there is no human to ask, so the verdict is `BLOCKED — config draft`.
+
 ## Keeping the config true
 
 Edit `docs/agents/verify.md` when it steered you wrong: a command that failed or turned out stale, a path with no gate row, a surface it doesn't cover. That

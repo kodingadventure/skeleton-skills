@@ -77,6 +77,12 @@ Run one of these, depending on what you lost:
 
 That is the design goal, but it has not been measured, so this guide gives no number. Each phase runs in an agent with a fresh context, on a model chosen from the phase's Weight, and the main session only checks the result instead of doing the work. See [Model and effort](./model-and-effort.md) for the Weight table.
 
+## When does a skill start a sub-agent?
+
+Only when your agent can start one with its own context, and only where doing the work in your session would crowd it with output the skill does not need to read. `to-plan` hands a large codebase exploration to a sub-agent. A plan with L or XL work gets a fresh-eyes check by a sub-agent that reads the plan the way the executor will. `review-phase` and `guard-plan` send a test suite, a build or a drive of the surface to a `verify` sub-agent, which writes a full log; the guardian checks that log itself and does not take the sub-agent's word for it. Formatter and syntax checks stay in your session. Without sub-agents, every one of these runs in your session, with the same checks.
+
+The goal is focus and accuracy. Saving tokens is a side effect, not the aim.
+
 ## What happens at a manual test under guard-plan?
 
 The guardian writes a prompt for a separate session and prints one command per checkpoint that opens it (all at once when several are due after the same phase), with a suggested model and effort. That session guides you through the test step by step and records the result in the plan's folder. The guardian suggests whether to wait for you or to stop, and you choose. If it stops, run `/guard-plan` in a new session: it reads the result and carries on.
