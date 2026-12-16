@@ -49,6 +49,12 @@
     "explain_copy": "Copy prompt",
     "explain_copied": "Prompt copied. Paste it into the conversation.",
     "explain_hint": "Paste it into the conversation; your choices on this page stay as they are.",
-    "explain_default": "Explain this in plain words: what it means, why it matters, and what each option changes."
+    "explain_default": "Explain this in plain words: what it means, why it matters, and what each option changes.",
+    "zoom": "Enlarge",
+    "zoom_in": "Zoom in",
+    "zoom_out": "Zoom out",
+    "zoom_fit": "Fit to screen",
+    "zoom_close": "Close",
+    "wide_hint": "Wide diagram, scroll sideways →"
   }
 }
