@@ -248,8 +248,15 @@ def cmd_check(args):
     for i, has_who in enumerate(s.steps, 1):
         if not has_who:
             err(f"next step {i} has no who chip (.who, or .who.you for the user's own step)")
-    if "/resume-here" not in page:
-        warn("the page has no /resume-here line to continue with")
+    cont = re.search(r'<section\b[^>]*\bid="continue"[^>]*>(.*?)</section>', no_comments, re.S)
+    if not cont:
+        err("the page has no continue section")
+    else:
+        n = len(re.findall(r'<div\b[^>]*\bclass="[^"]*\bcmd\b', cont.group(1)))
+        if n != 1:
+            err(f"the continue section holds {n} commands; give exactly one")
+        if "{{" in cont.group(1):
+            err("the continue command is still a placeholder")
 
     for w in warnings:
         print(f"WARN  {w}")

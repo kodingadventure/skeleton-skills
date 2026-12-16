@@ -43,4 +43,5 @@ That last part is probably where you lost the thread: two batches of decisions w
 - The admin decisions you approved unread are due to be shown again at mockup time. Want to see them earlier, in the review rounds?
 - Still waiting on you, not blocking: how binding is priced.
 
-Continue: `/resume-here repo-foundation`, or `/discuss repo-foundation <topic>`.
+Recommendation: a new session. The next step is the agent's review, which runs from the workspace files, and this recap has already read the whole workspace.
+In a new session: `/resume-here repo-foundation`
