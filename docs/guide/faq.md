@@ -83,6 +83,10 @@ Only when your agent can start one with its own context, and only where doing th
 
 The goal is focus and accuracy. Saving tokens is a side effect, not the aim.
 
+## Why does my agent sometimes suggest a fresh session?
+
+Only `resume-here` (after each finished next step) and `discuss` (when it closes a topic) do this, and only at those points. The agent checks three signals: the step or topic just finished, the next step can start from the workspace files alone, and the session has grown long. No token count decides it. When all three hold, it suggests a new session with `/resume-here <slug>`, and adds `/pause-here` only if the session holds something the workspace files do not yet have. It only suggests: it runs `pause-here` after you agree, and never clears the session on its own.
+
 ## What happens at a manual test under guard-plan?
 
 The guardian writes a prompt for a separate session and prints one command per checkpoint that opens it (all at once when several are due after the same phase), with a suggested model and effort. That session guides you through the test step by step and records the result in the plan's folder. The guardian suggests whether to wait for you or to stop, and you choose. If it stops, run `/guard-plan` in a new session: it reads the result and carries on.

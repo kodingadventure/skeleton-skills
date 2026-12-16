@@ -74,5 +74,15 @@ Only the reply in which you run step 3 gets the close: the reply that writes dow
 
 In the workspace language: what the discussion settled, what it left open, what you wrote where (with the notes commit hash, or "notes not committed" and why), and how to go on:
 
-- **In this conversation:** offer the next topic directly ("Discuss <next topic> now?"). This skill is already loaded, so never ask the user to type `/discuss` again here. When the user said they are stopping, skip the offer: the new-session line is enough. To start working: `/resume-here <slug>`.
+- **In this conversation:** first run the **Fresh session** check below; when it holds, its suggestion replaces this offer. Otherwise offer the next topic directly ("Discuss <next topic> now?"). This skill is already loaded, so never ask the user to type `/discuss` again here. When the user said they are stopping, skip the offer: the new-session line is enough. To start working: `/resume-here <slug>`.
 - **In a new session** (after `/clear`, or another day): `/discuss <slug> <next topic>`, labelled as the way to pick this up later.
+
+**Fresh session.** At the close (the reply that runs step 3), and only there, check three signals:
+
+1. the step or topic just finished;
+2. the next step can start from the workspace files alone (`WHATNEXT.md`, the plan), without this conversation;
+3. this session has grown long: many files read, or several topics or steps passed.
+
+No token count decides it. When all three hold, suggest a fresh session in the workspace language and do not start anything new in this reply. When this session holds something the workspace files do not yet have (a finding, a decision, a half-done step), suggest `/pause-here`, then a new session with `/resume-here <slug>`. When the files already hold everything, say so and give only the new-session line. Run `pause-here` only after the user agrees; never run it, or clear the session, on your own.
+
+The "In a new session" line stays either way.

@@ -56,4 +56,12 @@ Take next step 1 (or what the argument asks for instead), under the repo's own r
 
 From here on, the workspace's conventions in `CONTEXT.md` apply: settled decisions go into `CONTEXT.md` (with their `ADR:` tag) and `TRACKER.md`, each finished next step updates `WHATNEXT.md` and this workspace's row in the root `INDEX.md` — by rewriting `State now` and `Next steps`, never by patching around them: a finished step is deleted (not struck through, not kept as "done" or numbered 0), and a half-done step keeps only what remains (the full rules are in the `pause-here` skill's "Rewrite `WHATNEXT.md`" step) — and `/pause-here` closes the session when those files are behind (new findings, open questions, a half-done step, a handoff to write). If every finished step already updated them as it went, the session can end without it: the next `/resume-here` reads the same files.
 
+**Fresh session.** At the end of each finished next step, after `WHATNEXT.md` and the `INDEX.md` row are updated, and only there, check three signals:
+
+1. the step or topic just finished;
+2. the next step can start from the workspace files alone (`WHATNEXT.md`, the plan), without this conversation;
+3. this session has grown long: many files read, or several topics or steps passed.
+
+No token count decides it. When all three hold, suggest a fresh session in the workspace language and do not start anything new in this reply. When this session holds something the workspace files do not yet have (a finding, a decision, a half-done step), suggest `/pause-here`, then a new session with `/resume-here <slug>`. When the files already hold everything, say so and give only the new-session line. Run `pause-here` only after the user agrees; never run it, or clear the session, on your own.
+
 Two neighbours of this skill: the user who wants to think a topic through rather than work on it → `/discuss <slug> <topic>`; every work item `done` → `/wrap-up <slug>`.
