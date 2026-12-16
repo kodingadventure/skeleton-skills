@@ -28,8 +28,12 @@ ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = ROOT / "template.html"
 STRINGS = ROOT / "strings"
 MAX_ITEMS = 7
-MAX_LR_NODES = 4
-MAX_FANOUT = 3
+MAX_LR_NODES = 6
+MAX_FANOUT = 5
+MAX_SUBGRAPHS = 3
+MAX_SEQ_LINE = 40
+MAX_PARTICIPANTS = 8
+DIAGRAM_TYPES = ("flowchart", "graph", "sequenceDiagram", "stateDiagram-v2", "stateDiagram", "erDiagram", "gitGraph")
 MAX_LABEL_LINE = 25
 # The start of a label Mermaid's Markdown renderer draws as "Unsupported markdown: <type>" instead of
 # the text: a list item, heading, or quote ("1. Go", "2) Go", "- Go", "# Go", "> Go"), or a rule ("---").
@@ -217,12 +221,77 @@ def check_label(n, label, err, warn):
             warn(f"diagram {n}: label line over {MAX_LABEL_LINE} characters, break it: {part!r}")
 
 
+SEQ_ARROW = r"(?:<<-->>|<<->>|-->>|->>|--x|-x|--\)|-\)|-->|->)"
+SEQ_MESSAGE = re.compile(r"(\w+)\s*" + SEQ_ARROW + r"\s*[+-]?\s*(\w+)\s*:(.*)")
+SEQ_RECT = re.compile(r"rect\s+rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*(\d*\.?\d+)\s*\)\s*$")
+
+
+def check_sequence(n, lines, err, warn):
+    people = set()
+    for line in lines:
+        if line.startswith("%%"):
+            continue
+        if ";" in line:
+            err(f"diagram {n}: ';' ends the line in a sequence diagram and breaks it; reword (and, a comma)")
+        if "#" in line:
+            err(f"diagram {n}: Mermaid drops everything after '#' in a sequence diagram, without an error; reword")
+        if line.startswith("rect"):
+            m = SEQ_RECT.match(line)
+            if not m or float(m.group(1)) > 0.4:
+                err(f"diagram {n}: an opaque rect hides the message text in the dark theme; use rect rgba(201, 146, 42, 0.3) "
+                    "for a risky part or rect rgba(31, 111, 99, 0.25) for a new or chosen one")
+        text = None
+        pm = re.match(r"(?:participant|actor)\s+(\w+)", line)
+        if pm:
+            people.add(pm.group(1))
+        mm = SEQ_MESSAGE.match(line)
+        if mm:
+            people.update(mm.group(1, 2))
+            text = mm.group(3)
+        elif re.match(r"note\b", line, re.I) and ":" in line:
+            text = line.split(":", 1)[1]
+        if text is not None:
+            for piece in re.split(r"<br\s*/?>", text):
+                piece = piece.strip()
+                if len(piece) > MAX_SEQ_LINE:
+                    warn(f"diagram {n}: message line over {MAX_SEQ_LINE} characters widens every gap between participants; "
+                         f"break it with &lt;br/&gt;: {piece}")
+    if len(people) > MAX_PARTICIPANTS:
+        warn(f"diagram {n}: {len(people)} participants; merge the ones the decision does not depend on, "
+             "or split the flow by phase, when that makes the point clearer")
+
+
+# what-you-did/scripts/wyd.py has a copy of this check; change both.
 def check_mermaid(n, text, err, warn):
     lines = [l.strip() for l in text.strip().splitlines() if l.strip()]
+    if lines and lines[0] == "---":
+        end = next((i for i, l in enumerate(lines[1:], 1) if l == "---"), None)
+        if end is not None:
+            lines = lines[end + 1:]
+            warn(f"diagram {n}: leave out diagram config; the page fits diagrams itself")
+    elif any(l.startswith("%%{") for l in lines):
+        warn(f"diagram {n}: leave out diagram config; the page fits diagrams itself")
+    lines = [l for l in lines if not l.startswith("%%")]
     if not lines:
         return
     head = lines[0].split()
-    if head[0] not in ("flowchart", "graph"):
+    kind = re.split(r"[:\s]", head[0])[0]
+    if kind not in DIAGRAM_TYPES:
+        err(f"diagram {n}: {kind} is not a type review pages use (flowchart, sequenceDiagram, stateDiagram-v2, erDiagram, gitGraph); "
+            "it grows sideways and shrinks unreadably")
+        return
+    if kind == "sequenceDiagram":
+        check_sequence(n, lines[1:], err, warn)
+        return
+    if kind in ("stateDiagram-v2", "stateDiagram"):
+        if any(re.match(r"direction\s+(LR|RL)\b", l) for l in lines[1:]):
+            warn(f"diagram {n}: draw the states top to bottom")
+        return
+    if kind == "gitGraph":
+        if lines[0] not in ("gitGraph TB:", "gitGraph BT:"):
+            warn(f"diagram {n}: write gitGraph TB: so the graph grows downward")
+        return
+    if kind == "erDiagram":
         return
     direction = head[1] if len(head) > 1 else "TD"
     nodes, fanout, subgraphs = set(), {}, 0
@@ -249,9 +318,9 @@ def check_mermaid(n, text, err, warn):
             for a, b in zip(ids, ids[1:]):
                 fanout.setdefault(a, set()).add(b)
     if direction in ("LR", "RL") and len(nodes) > MAX_LR_NODES:
-        err(f"diagram {n}: left-to-right with {len(nodes)} nodes; use flowchart TD (left-to-right holds {MAX_LR_NODES} at most)")
-    if subgraphs > 1:
-        err(f"diagram {n}: {subgraphs} subgraphs sit side by side and shrink; keep one at most")
+        warn(f"diagram {n}: left-to-right with {len(nodes)} nodes grows sideways; use flowchart TD (left-to-right holds {MAX_LR_NODES} at most)")
+    if subgraphs > MAX_SUBGRAPHS:
+        warn(f"diagram {n}: {subgraphs} subgraphs; for who does what between more than {MAX_SUBGRAPHS} parties a sequenceDiagram reads better")
     for a, b in fanout.items():
         if len(b) > MAX_FANOUT:
             warn(f"diagram {n}: node {a} fans out to {len(b)} nodes in one row; split the diagram or stack them")
