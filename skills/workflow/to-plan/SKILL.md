@@ -30,7 +30,7 @@ Each checkpoint carries `Runner: guardian` or `Runner: human`, set by the rule i
 ## Workflow
 
 - [ ] **1. Locate source material** — spec, issue, or conversation
-- [ ] **2. Explore the codebase** — collect every target repo, then per repo read its domain doc, gate and failure modes; find the doc pages the plan will touch, identify files to touch, classify phases, assign weights
+- [ ] **2. Explore the codebase** — collect every target repo, then per repo read its domain doc, gate and failure modes; find the doc pages the plan will touch, identify files to touch, classify phases, assign weights (a sub-agent for large explorations; see step 2)
 - [ ] **3. Write the plan** — location per the `writing-great-plan` skill's `references/plan-location.md`
 - [ ] **4. Read it as the runner** — run the `writing-great-plan` skill's `references/runner-check.md` against the written plan
 - [ ] **5. Present and iterate** — show the user, refine, hand off to execute-plan
@@ -57,6 +57,22 @@ Then, for each repo:
 - Find the doc pages the plan will touch. Take the doc files from the Docs Layout in `docs/agents/domain.md` (the `### Wiki` table, glossaries, reference docs; without one, `docs/` and the README), and `grep -rln` each route, status, term and code name the plan changes. A sentence that one phase makes wrong becomes a doc item in that phase, quoted with its replacement; every other hit is a page for the docs phase (the `writing-great-plan` skill's "Docs phase"). Note which documentation skills your agent lists: only those become items.
 
 If the source lives in a feature workspace, also read the decisions in its `CONTEXT.md` and the guardrails in its `WHATNEXT.md`. A conflict between those and a repo's `CLAUDE.md` / `AGENTS.md` becomes an Open Question (step 9 of `runner-check.md`).
+
+**Large exploration: hand it to a sub-agent.**
+
+- **When.** Your harness can start a sub-agent with its own context (Claude Code's general-purpose agent is one example), **and** the exploration is large: two or more target repos, or you expect to open more than 5 code or doc files to find what the plan touches. Do not count `docs/agents/domain.md`, `verify.md`, `failure-modes.md`, or files the conversation already quoted. Otherwise explore in this session, as the rest of this step says.
+- **Dispatch.** Start one explorer per target repo, all in one message. Use a general-purpose sub-agent with no model override: what it finds decides what the plan says. Its brief carries:
+  - the repo's absolute path;
+  - the requirements, decisions and business rules it must locate, copied from the source;
+  - the reads this step lists for each repo: domain docs and ADRs per the Consumer Rules, `verify.md`, `failure-modes.md`, and the doc-page grep for each route, status, term and code name the plan changes;
+  - "change nothing";
+  - the report shape: each fact with the command or file read that established it; each file to touch with the symbol or section and what changes there; the failure-mode names that match each area; doc-page hits as `path: line text`; and what it could not settle.
+- **Back in the session.** The report is a claim, not evidence.
+  - Re-run every command whose result you copy into a `Provenance:` line.
+  - Read every file yourself whose content an item quotes, paraphrases, or names a section of.
+  - A fact with no command or file behind it is either checked by you or carried as `unverified — check first`.
+  - Reading the workspace's `CONTEXT.md` and `WHATNEXT.md` stays in this session.
+- **No sub-agents available.** Explore in this session; the plan comes out the same.
 
 Then identify the files that will be touched. **Read the actual files** — don't guess their contents.
 
