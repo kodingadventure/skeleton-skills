@@ -62,7 +62,7 @@ From here on, the workspace's conventions in `CONTEXT.md` apply: settled decisio
 
 Only a reply that stops gets the close: the user says they are stopping, or the skill stops after the catch-up, or after a finished step while it waits for the user. A progress reply in the middle of the work gets no close, and the reply after it does not repeat one.
 
-In the workspace language, the first line says whether the session is safe to close:
+In the workspace language, the close opens the reply: its first line, before any summary of what was done, says whether the session is safe to close:
 
 - **Safe to close:** the files already hold everything this session produced; name them (`WHATNEXT.md`, `TRACKER.md`, …).
 - **Not safe to close yet:** something lives only in this conversation, such as a finding, a decision or a half-done step. Name it and offer `/pause-here`. Never call a session safe when something is only in the conversation.

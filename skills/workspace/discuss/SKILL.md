@@ -72,7 +72,7 @@ Done when: every outcome of the discussion is in exactly one file, or you have s
 
 Only the reply in which you run step 3 gets the close: the reply that writes down what a topic settled, or the reply to a user who says they are stopping or moving on (run step 3 then, even when it writes nothing). Every other reply — an answer to a follow-up, a question back, a proposal — ends without a continue line. A long discussion can close more than once, once per topic it finishes.
 
-In the workspace language, the first line of every close says whether the session is safe to close:
+In the workspace language, every close opens its reply: the first line, before any summary of what was done, says whether the session is safe to close:
 
 - **Safe to close:** everything this discussion produced is in the files step 3 wrote; name them (`CONTEXT.md`, `TRACKER.md`, …). When step 3 settled nothing and wrote nothing, say that nothing needed recording.
 - **Not safe to close yet:** something discussed lives only in this conversation, such as an option weighed but not chosen, the reasoning behind an open point, or a topic left half-way. Name it and offer to record it before the session ends (an open question in `CONTEXT.md`, or `/pause-here` for a handoff). Never call a session safe when something is only in the conversation.
