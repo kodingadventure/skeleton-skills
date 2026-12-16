@@ -30,7 +30,7 @@ Each checkpoint carries `Runner: guardian` or `Runner: human`, set by the rule i
 ## Workflow
 
 - [ ] **1. Locate source material** — spec, issue, or conversation
-- [ ] **2. Explore the codebase** — collect every target repo, then per repo read its domain doc, gate and failure modes; find the doc pages the plan will touch, identify files to touch, classify phases, assign weights (a sub-agent for large explorations; see step 2)
+- [ ] **2. Explore the codebase** — collect every target repo, then per repo read its domain doc, gate and failure modes; find the doc pages the plan will touch, identify files to touch, classify phases, assign weights (decide first whether a sub-agent explores; see step 2)
 - [ ] **3. Write the plan** — location per the `writing-great-plan` skill's `references/plan-location.md`
 - [ ] **4. Read it as the runner** — run the `writing-great-plan` skill's `references/runner-check.md` against the written plan
 - [ ] **5. Present and iterate** — show the user, refine, hand off to execute-plan
@@ -49,18 +49,10 @@ If no source is passed, synthesise from the current conversation context. **Capt
 
 First collect every repo or target the executor will touch, each with its absolute path, including targets outside the current repo. This becomes the plan's `**Repo:**` line (a `## Environment` table only when the plan touches 2+ repos).
 
-Then, for each repo:
+**Decide who explores, before you open any file.**
 
-- Read `docs/agents/domain.md` and follow its **Consumer Rules**: determine context, read the matching glossary, check ADRs. If that file does not exist, carry on with the root `GLOSSARY.md` and `docs/adr/` where they exist, and suggest once that the user run `/setup-matt-pocock-skills` (from `mattpocock/skills`) to create it; do not stop, and do not create the file yourself.
-- Note `docs/agents/verify.md`. When the repo has none, note its verify command: that becomes the `**Verify:**` line.
-- Read `docs/agents/failure-modes.md` if it exists and note which entries match each phase; these become that phase's `Prone to:` line. If the file is absent, pass nothing rather than inventing failure modes.
-- Find the doc pages the plan will touch. Take the doc files from the Docs Layout in `docs/agents/domain.md` (the `### Wiki` table, glossaries, reference docs; without one, `docs/` and the README), and `grep -rln` each route, status, term and code name the plan changes. A sentence that one phase makes wrong becomes a doc item in that phase, quoted with its replacement; every other hit is a page for the docs phase (the `writing-great-plan` skill's "Docs phase"). Note which documentation skills your agent lists: only those become items.
-
-If the source lives in a feature workspace, also read the decisions in its `CONTEXT.md` and the guardrails in its `WHATNEXT.md`. A conflict between those and a repo's `CLAUDE.md` / `AGENTS.md` becomes an Open Question (step 9 of `runner-check.md`).
-
-**Large exploration: hand it to a sub-agent.**
-
-- **When.** Your harness can start a sub-agent with its own context (Claude Code's general-purpose agent is one example), **and** the exploration is large: two or more target repos, or you expect to open more than 5 code or doc files to find what the plan touches. Do not count `docs/agents/domain.md`, `verify.md`, `failure-modes.md`, or files the conversation already quoted. Otherwise explore in this session, as the rest of this step says.
+- **When.** Your harness can start a sub-agent with its own context (Claude Code's general-purpose agent is one example), **and** the exploration is large: two or more target repos, or you expect to open more than 5 code or doc files to find what the plan touches. Estimate from the source alone: a source that names more than 5 files, modules, skills or components, or asks for a change "in every" place of a kind, counts as more than 5. Do not count `docs/agents/domain.md`, `verify.md`, `failure-modes.md`, or files the conversation already quoted. Otherwise explore in this session, as the rest of this step says.
+- **Say it first.** Before the first read, write one line: `Exploration: sub-agent — <the count that crossed the threshold>` or `Exploration: in session — <why it is small, or no sub-agents>`. On `sub-agent`, the per-repo reads below are the explorer's brief, not yours.
 - **Dispatch.** Start one explorer per target repo, all in one message. Use a general-purpose sub-agent with no model override: what it finds decides what the plan says. Its brief carries:
   - the repo's absolute path;
   - the requirements, decisions and business rules it must locate, copied from the source;
@@ -73,6 +65,15 @@ If the source lives in a feature workspace, also read the decisions in its `CONT
   - A fact with no command or file behind it is either checked by you or carried as `unverified — check first`.
   - Reading the workspace's `CONTEXT.md` and `WHATNEXT.md` stays in this session.
 - **No sub-agents available.** Explore in this session; the plan comes out the same.
+
+Then, for each repo:
+
+- Read `docs/agents/domain.md` and follow its **Consumer Rules**: determine context, read the matching glossary, check ADRs. If that file does not exist, carry on with the root `GLOSSARY.md` and `docs/adr/` where they exist, and suggest once that the user run `/setup-matt-pocock-skills` (from `mattpocock/skills`) to create it; do not stop, and do not create the file yourself.
+- Note `docs/agents/verify.md`. When the repo has none, note its verify command: that becomes the `**Verify:**` line.
+- Read `docs/agents/failure-modes.md` if it exists and note which entries match each phase; these become that phase's `Prone to:` line. If the file is absent, pass nothing rather than inventing failure modes.
+- Find the doc pages the plan will touch. Take the doc files from the Docs Layout in `docs/agents/domain.md` (the `### Wiki` table, glossaries, reference docs; without one, `docs/` and the README), and `grep -rln` each route, status, term and code name the plan changes. A sentence that one phase makes wrong becomes a doc item in that phase, quoted with its replacement; every other hit is a page for the docs phase (the `writing-great-plan` skill's "Docs phase"). Note which documentation skills your agent lists: only those become items.
+
+If the source lives in a feature workspace, also read the decisions in its `CONTEXT.md` and the guardrails in its `WHATNEXT.md`. A conflict between those and a repo's `CLAUDE.md` / `AGENTS.md` becomes an Open Question (step 9 of `runner-check.md`).
 
 Then identify the files that will be touched. **Read the actual files** — don't guess their contents.
 
