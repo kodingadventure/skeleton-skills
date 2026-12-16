@@ -85,7 +85,7 @@ The goal is focus and accuracy. Saving tokens is a side effect, not the aim.
 
 ## Why does my agent sometimes suggest a fresh session?
 
-Only `resume-here` (after each finished next step) and `discuss` (when it closes a topic) do this, and only at those points. The agent checks three signals: the step or topic just finished, the next step can start from the workspace files alone, and the session has grown long. No token count decides it. When all three hold, it suggests a new session with `/resume-here <slug>`, and adds `/pause-here` only if the session holds something the workspace files do not yet have. It only suggests: it runs `pause-here` after you agree, and never clears the session on its own.
+Only `resume-here` (after it catches up with work done since the last session, and after each finished next step) and `discuss` (when it closes a topic) do this, and only at those points. The agent checks three signals: the step or topic just finished, the next step can start from the workspace files alone, and the session has grown long. No token count decides it. When all three hold, it suggests a new session with `/resume-here <slug>`, and adds `/pause-here` only if the session holds something the workspace files do not yet have. It only suggests: it runs `pause-here` after you agree, and never clears the session on its own.
 
 ## What happens at a manual test under guard-plan?
 
