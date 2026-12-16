@@ -57,6 +57,12 @@
     "nav_menu": "Kelompok",
     "prev": "Kelompok sebelumnya",
     "next": "Kelompok berikutnya",
-    "keys_hint": "Tombol: j berikutnya · k sebelumnya · o lipat atau buka"
+    "keys_hint": "Tombol: j berikutnya · k sebelumnya · o lipat atau buka",
+    "zoom": "Perbesar",
+    "zoom_in": "Perbesar lagi",
+    "zoom_out": "Perkecil",
+    "zoom_fit": "Muat layar",
+    "zoom_close": "Tutup",
+    "wide_hint": "Diagram lebar, geser ke samping →"
   }
 }

@@ -13,7 +13,14 @@
       import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs";
       var dark = matchMedia("(prefers-color-scheme: dark)").matches;
       mermaid.initialize({ startOnLoad: false, deterministicIds: true, theme: dark ? "dark" : "neutral" });
-      mermaid.run().catch(function () {});
+      // One run over every diagram; the page script waits for "diagrams-done" before it fits them.
+      mermaid
+        .run()
+        .catch(function () {})
+        .finally(function () {
+          window.diagramsDone = true;
+          document.dispatchEvent(new Event("diagrams-done"));
+        });
     </script>
     <style>
       /* Same look as the review-page skill: one reading column, green = accent, yellow = look here */
@@ -131,6 +138,78 @@
         display: flex;
         flex-direction: column;
         gap: 6px;
+      }
+      .dg-bar {
+        position: sticky;
+        left: 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 6px;
+      }
+      .dg-hint {
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+      button.dg-zoom,
+      .dg-overlay button {
+        font: inherit;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--accent);
+        background: var(--surface);
+        border: 1px solid var(--accent);
+        border-radius: 6px;
+        padding: 2px 10px;
+        cursor: pointer;
+      }
+      button.dg-zoom {
+        margin-left: auto;
+      }
+      .diagram.dg-wide pre.mermaid {
+        text-align: left;
+      }
+      .dg-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        background: var(--bg);
+        display: flex;
+        flex-direction: column;
+      }
+      .dg-overlay-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--line);
+        background: var(--surface);
+      }
+      .dg-overlay-title {
+        flex: 1;
+        font-weight: 600;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .dg-zoom-level {
+        min-width: 4ch;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+        color: var(--muted);
+      }
+      .dg-overlay-body {
+        flex: 1;
+        overflow: auto;
+        padding: 24px;
+        display: flex;
+      }
+      .dg-overlay-body svg {
+        margin: auto;
+        flex: none;
+      }
+      body.dg-locked {
+        overflow: hidden;
       }
       ul.plain {
         margin: 0;
@@ -842,6 +921,146 @@
             q.focus();
           });
         });
+        (function () {
+          var MIN_TEXT = 8; // smallest readable text in CSS px; Mermaid draws text at 16px
+          var items = [];
+
+          function setup() {
+            document.querySelectorAll(".diagram").forEach(function (d) {
+              var svg = d.querySelector("pre.mermaid svg");
+              var vb = svg && svg.viewBox && svg.viewBox.baseVal;
+              // A diagram Mermaid could not read is drawn as an error picture: leave it as it is.
+              if (!vb || !vb.width || svg.getAttribute("aria-roledescription") === "error") return;
+              var bar = document.createElement("div");
+              bar.className = "dg-bar";
+              var hint = document.createElement("span");
+              hint.className = "dg-hint";
+              hint.textContent = T.wide_hint;
+              hint.hidden = true;
+              var btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "dg-zoom";
+              btn.textContent = T.zoom;
+              bar.append(hint, btn);
+              d.insertBefore(bar, svg.closest("pre"));
+              var head = (d.querySelector("h3") || d.closest("section").querySelector("h2")).cloneNode(true);
+              head.querySelectorAll(".chip, .mark").forEach(function (c) {
+                c.remove();
+              });
+              var title = head.textContent.replace(/\s*▾\s*$/, "").trim();
+              var it = { d: d, svg: svg, w: vb.width, h: vb.height, orig: svg.getAttribute("style") || "", hint: hint, title: title };
+              btn.addEventListener("click", function () {
+                openZoom(it, btn);
+              });
+              items.push(it);
+            });
+            fit();
+            var ro = new ResizeObserver(fit);
+            items.forEach(function (it) {
+              ro.observe(it.svg.closest("pre"));
+            });
+          }
+
+          // Fit to the column while the text stays readable; past that, keep the real size and let the box scroll.
+          function fit() {
+            items.forEach(function (it) {
+              var avail = it.svg.closest("pre").clientWidth;
+              if (!avail) return;
+              var scale = Math.min(1, avail / it.w);
+              var wide = 16 * scale < MIN_TEXT;
+              it.d.classList.toggle("dg-wide", wide);
+              it.hint.hidden = !wide;
+              it.svg.setAttribute("style", wide ? "max-width:none;width:" + it.w + "px;height:auto" : it.orig);
+            });
+          }
+
+          function openZoom(it, opener) {
+            var ov = document.createElement("div");
+            ov.className = "dg-overlay";
+            ov.setAttribute("role", "dialog");
+            ov.setAttribute("aria-modal", "true");
+            ov.setAttribute("aria-label", it.title);
+            var bar = document.createElement("div");
+            bar.className = "dg-overlay-bar";
+            var t = document.createElement("span");
+            t.className = "dg-overlay-title";
+            t.textContent = it.title;
+            function mk(label, aria, act) {
+              var b = document.createElement("button");
+              b.type = "button";
+              b.textContent = label;
+              if (aria) b.setAttribute("aria-label", aria);
+              b.dataset.act = act;
+              return b;
+            }
+            var minus = mk("−", T.zoom_out, "out"),
+              plus = mk("+", T.zoom_in, "in"),
+              fitBtn = mk(T.zoom_fit, null, "fit"),
+              close = mk(T.zoom_close + " ✕", null, "close");
+            var level = document.createElement("span");
+            level.className = "dg-zoom-level";
+            bar.append(t, minus, level, plus, fitBtn, close);
+            var body = document.createElement("div");
+            body.className = "dg-overlay-body";
+            var svg = it.svg.cloneNode(true);
+            svg.removeAttribute("width");
+            body.appendChild(svg);
+            ov.append(bar, body);
+            document.body.appendChild(ov);
+            document.body.classList.add("dg-locked");
+
+            var zoom;
+            function apply(z) {
+              zoom = Math.max(0.25, Math.min(4, z));
+              svg.setAttribute("style", "max-width:none;width:" + it.w * zoom + "px;height:" + it.h * zoom + "px");
+              level.textContent = Math.round(zoom * 100) + "%";
+            }
+            // Fill the screen's width, up to twice the real size; when that would shrink the text, keep the real size.
+            function fitScreen() {
+              var z = Math.min(2, (body.clientWidth - 48) / it.w);
+              apply(16 * z < 14 ? 1 : z);
+            }
+            fitScreen();
+            minus.onclick = function () {
+              apply(zoom / 1.25);
+            };
+            plus.onclick = function () {
+              apply(zoom * 1.25);
+            };
+            fitBtn.onclick = fitScreen;
+            function shut() {
+              ov.remove();
+              document.body.classList.remove("dg-locked");
+              document.removeEventListener("keydown", onKey);
+              if (opener) opener.focus();
+            }
+            function onKey(e) {
+              if (e.key === "Escape") shut();
+              else if (e.key === "+" || e.key === "=") plus.onclick();
+              else if (e.key === "-") minus.onclick();
+            }
+            close.onclick = shut;
+            body.addEventListener("click", function (e) {
+              if (e.target === body) shut();
+            });
+            document.addEventListener("keydown", onKey);
+            close.focus();
+          }
+
+          if (window.diagramsDone) setup();
+          else
+            document.addEventListener("diagrams-done", function () {
+              setTimeout(setup, 0);
+            });
+          // While an overlay is open, j, k and o must not reach the navbar.
+          addEventListener(
+            "keydown",
+            function (e) {
+              if (document.querySelector(".dg-overlay") && /^[jko]$/.test(e.key)) e.stopImmediatePropagation();
+            },
+            true,
+          );
+        })();
       })();
     </script>
   </body>
