@@ -72,7 +72,12 @@ Done when: every outcome of the discussion is in exactly one file, or you have s
 
 Only the reply in which you run step 3 gets the close: the reply that writes down what a topic settled, or the reply to a user who says they are stopping or moving on (run step 3 then, even when it writes nothing). Every other reply — an answer to a follow-up, a question back, a proposal — ends without a continue line. A long discussion can close more than once, once per topic it finishes.
 
-In the workspace language: what the discussion settled, what it left open, what you wrote where (with the notes commit hash, or "notes not committed" and why), and how to go on:
+In the workspace language, the first line of every close says whether the session is safe to close:
+
+- **Safe to close:** everything this discussion produced is in the files step 3 wrote; name them (`CONTEXT.md`, `TRACKER.md`, …). When step 3 settled nothing and wrote nothing, say that nothing needed recording.
+- **Not safe to close yet:** something discussed lives only in this conversation, such as an option weighed but not chosen, the reasoning behind an open point, or a topic left half-way. Name it and offer to record it before the session ends (an open question in `CONTEXT.md`, or `/pause-here` for a handoff). Never call a session safe when something is only in the conversation.
+
+Then: what the discussion settled, what it left open, what you wrote where (with the notes commit hash, or "notes not committed" and why), and how to go on:
 
 - **In this conversation:** first run the **Fresh session** check below; when it holds, its suggestion replaces this offer. Otherwise offer the next topic directly ("Discuss <next topic> now?"). This skill is already loaded, so never ask the user to type `/discuss` again here. When the user said they are stopping, skip the offer: the new-session line is enough. To start working: `/resume-here <slug>`.
 - **In a new session** (after `/clear`, or another day): `/discuss <slug> <next topic>`, labelled as the way to pick this up later.
