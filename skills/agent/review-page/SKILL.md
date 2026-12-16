@@ -37,20 +37,43 @@ python3 <skill-dir>/scripts/page.py decide /tmp/review-page/decisions-round-2-20
 
 3. **Say it plainly.** Replace every ID, code, file path, section number, document name, and internal label with the everyday name of the thing, and keep every term the user already uses (a developer says commit, branch, deploy): a paraphrase of a known word reads as something new. A requirement becomes what it makes the app do, a role becomes the name the user calls it. Define each term where it first appears; the lead carries only the terms the whole page relies on. Say what numbered things are and why the count starts where it does ("Work is split into numbered phases. Phases 1 to 3 are done, so the comparison starts at 5."). _Done when_ a reader who never saw the source can follow each sentence.
 
-4. **Draw.** Give an item a Mermaid diagram when the point is a flow, a before/after, a structure, or who does what. Diagrams scale down to the column width, so a wide one becomes unreadable: grow every diagram **downward**.
-   - Use `flowchart TD`. A left-to-right chain is fine up to 4 short nodes.
-   - Let no node branch out to more than 3 others, and use at most one subgraph per diagram.
+4. **Draw.** Give an item a Mermaid diagram when the point is a flow, a before/after, a structure, a status cycle, or who does what. Pick the type from the question: `flowchart TD` is the default, and another type only when the question has its shape.
+
+   | The point                                                   | Type              | Keep it readable                                                                     |
+   | ----------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------ |
+   | a flow or a decision                                        | `flowchart TD`    | the flowchart rules below                                                            |
+   | who does what, in order, between parties (instead of lanes) | `sequenceDiagram` | the sequence rules below                                                             |
+   | a status cycle (draft → paid → shipped)                     | `stateDiagram-v2` | top to bottom, no `direction LR`; colour with `classDef q`/`n` and `class <State> q` |
+   | a data structure                                            | `erDiagram`       | only the entities the decision touches                                               |
+   | branches and merges                                         | `gitGraph TB:`    | always `TB:`                                                                         |
+
+   Other types (gantt, timeline, mindmap, journey, class diagrams) grow sideways, and `page.py check` rejects them. Leave out diagram config (front matter, `%%{init}`).
+
+   The page fits each diagram to the column while its text stays 8px or larger; a wider one keeps its real size and scrolls sideways, and every diagram has an Enlarge button that opens it full screen. A scrolled diagram hides part of itself, so grow diagrams **downward**.
+
+   Flowchart rules:
+   - `flowchart TD`; a left-to-right chain is fine up to 6 short nodes.
+   - Let no node branch out to more than 5 others.
+   - Use up to 3 subgraphs: chained subgraphs stack downward and stay narrow. When more than 3 parties each do steps, draw a `sequenceDiagram`.
    - Keep label lines under 25 characters and break them with `&lt;br/&gt;`, written escaped like that: a raw `<br/>` inside `<pre class="mermaid">` is swallowed by the browser before Mermaid sees it. Quote speech inside a label with single quotes: a double quote ends the label.
    - Start every label with plain words, and number steps as `Step 1` or `1:`. Mermaid draws other Markdown (a list, a heading, a quote, a backtick) as "Unsupported markdown" instead of the text, and `page.py check` rejects it.
    - Colour a risky or open node with `classDef q` (yellow) and a new or chosen node with `classDef n` (green), as in the template.
-   - Show a before/after as two diagrams inside `<div class="pair">`, which stacks on a phone.
+
+   Sequence rules:
+   - Name parties with `participant X as Name`. Keep each message line under 40 characters and break a longer one with `&lt;br/&gt;`: one long message widens the gap between every pair of participants.
+   - Reword a `;` (Mermaid reads it as the end of the line and the diagram fails) or a `#` (Mermaid drops the rest of the line without an error) in a message, a note or a name. Double quotes, a leading `1.` and backticks are fine here.
+   - There is no `classDef`: wrap a risky or open part in `rect rgba(201, 146, 42, 0.3)` … `end` and a new or chosen part in `rect rgba(31, 111, 99, 0.25)` … `end`. An opaque `rect rgb(...)` hides the text: the dark theme draws message text light grey, and it vanishes on a pale fill.
+   - Use `alt`/`else`, `opt` and `loop` for branches and repeats, and `Note over A,B:` for a remark.
+   - Past 8 participants, merge the parties the decision does not depend on, or split the flow by phase into two diagrams, when that makes the point clearer; when you merge, say so on the page ("payment and bank are drawn as one").
+
+   Show a before/after, in any type, as two diagrams inside `<div class="pair">`, which stacks on a phone.
 
 5. **Build.** Write the page's `<main>…</main>` block to a draft file in the temp directory, starting from the `<main>` block of [`template.html`](template.html) and keeping its `[[key]]` markers as they are, then run `page.py new <topic> --lang <code> --title "<page name>" --main <draft>`. `<topic>` is a short slug, and `<code>` the page's language: the one the repo states, and when it states none, the language the user writes in during the conversation. `strings/` holds `en` and `id`; add another by copying `strings/en.json` and translating it. A language with no file in `strings/` falls back to `en` with one warning line, so the page's fixed text is English until you add the file. The script wraps the draft in the template's styling and scripts, fills every `[[key]]` with the fixed string in that language, and prints the page's path. The draft holds:
    - **Header**: a back link when this page continues another, the title, a lead saying what the page is, why now, and how many items, on a later round the **recap** (what earlier rounds decided, one line each, so nothing below repeats a settled item; each line opens to the earlier question, the user's answer in their own words when they wrote some, and their notes), the reading guide paragraph as the template has it, and the item list linking to each section, with the yellow chip on flagged ones.
    - **One section per item**: numbered heading, problem, diagram, details, options with the recommended one first, and a risk box under flagged items saying why it is risky and what to check. Give each `.opts` a short `data-name` for the answer box and its own radio `name`.
    - **Noted** for items with nothing to choose, **next round** when something is deferred, then the **answer box**, whose `data-title` becomes the first line of the answer.
 
-   Copy a section block for each further item. The template's HTML comments are instructions: leave them out of the draft, together with every block the page does not use. Make every cross-reference a link: an in-page anchor for a section, the bare file name for another review page (they share one directory). The script marks every item with options with a question mark until it is answered. It also adds, under every decision, an **Another answer** option with a text field and a **comment box**, and puts a **notes box** in the answer box; all of them reach the copied answer. It also gives every section an **Explain** button (see [Explain](#explain)). Never write any of these into the draft yourself.
+   Copy a section block for each further item. The template's HTML comments are instructions: leave them out of the draft, together with every block the page does not use. Make every cross-reference a link: an in-page anchor for a section, the bare file name for another review page (they share one directory). The script marks every item with options with a question mark until it is answered. It also adds, under every decision, an **Another answer** option with a text field and a **comment box**, and puts a **notes box** in the answer box; all of them reach the copied answer. It also gives every section an **Explain** button (see [Explain](#explain)), gives every diagram an **Enlarge** button, and lets a diagram too wide for the column scroll sideways. Never write any of these into the draft yourself.
 
 6. **Check and open.** Run `page.py check <file>`, fix every ERROR, and run it again until no ERROR remains; fix a WARN unless you can say why it does not apply. Open the page for the user (`open <path>` on macOS, `xdg-open <path>` on Linux, `start <path>` on Windows). If the open command fails or there is no desktop session, do not retry it and never say the page is "opened": give the file path, say the file must be copied to the user's own machine, or serve it with `python3 -m http.server --directory <folder>` when a port can be opened. In chat, give the absolute path and one sentence on what to decide and how to answer; the page carries the content. Write the path wherever the work tracks its state, so a later session can find the page while it still exists. No such place: give the path in the conversation, and ask once where the user wants decisions recorded. _Done when_ the check prints `ok` or only warnings you can justify, and the page is open or its path and way to reach it are given.
 

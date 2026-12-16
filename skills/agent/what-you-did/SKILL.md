@@ -91,7 +91,7 @@ Write the grouping as a JSON file in the scratchpad or temp directory:
 - **One purpose per group**, ordered as the story reads best: the main change first, then what it needed. Every hunk outside the generated list sits in exactly one group. `h12:30-37` puts only those lines of a hunk in a group (new-file numbering, old for a deleted file): split one big hunk, such as a whole new file, across groups this way. A group needs at least one hunk or excerpt.
 - **Excerpts** show unchanged code from `rev` (a commit, or `worktree` for the file on disk) when a group needs context, such as the caller of a changed function.
 - **Words**: the page's language is the one the repo states (a workspace's language rules win), and when it states none, the language the user writes in during the conversation. Write purposes and titles in plain sentences, as step 3 of the review-page skill asks: name things the way the user does, and keep IDs, decision numbers and phase codes in the files. Paths belong in the code headers, which the script writes.
-- **Diagram** a group when its point is a flow, a before/after, or who calls whom.
+- **Diagram** a group when its point is a flow, a before/after, or who calls whom: a `sequenceDiagram` for who calls whom, `flowchart TD` otherwise.
 - **More than 7 change groups**: the page renders as an overview with the code folded; prefer merging small groups first.
 
 In a workspace, add:

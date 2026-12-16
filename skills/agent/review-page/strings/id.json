@@ -49,6 +49,12 @@
     "explain_copy": "Salin prompt",
     "explain_copied": "Prompt tersalin. Tempel ke percakapan.",
     "explain_hint": "Tempel ke percakapan; pilihan Anda di halaman ini tetap seperti semula.",
-    "explain_default": "Jelaskan dengan bahasa sederhana: apa maksudnya, kenapa penting, dan apa yang diubah tiap pilihan."
+    "explain_default": "Jelaskan dengan bahasa sederhana: apa maksudnya, kenapa penting, dan apa yang diubah tiap pilihan.",
+    "zoom": "Perbesar",
+    "zoom_in": "Perbesar lagi",
+    "zoom_out": "Perkecil",
+    "zoom_fit": "Muat layar",
+    "zoom_close": "Tutup",
+    "wide_hint": "Diagram lebar, geser ke samping →"
   }
 }
