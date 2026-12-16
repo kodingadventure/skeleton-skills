@@ -85,7 +85,11 @@ The goal is focus and accuracy. Saving tokens is a side effect, not the aim.
 
 ## Why does my agent sometimes suggest a fresh session?
 
-Only `resume-here` (after it catches up with work done since the last session, and after each finished next step) and `discuss` (when it closes a topic) do this, and only at those points. The agent checks three signals: the step or topic just finished, the next step can start from the workspace files alone, and the session has grown long. No token count decides it. When all three hold, it suggests a new session with `/resume-here <slug>`, and adds `/pause-here` only if the session holds something the workspace files do not yet have. It only suggests: it runs `pause-here` after you agree, and never clears the session on its own.
+Only `resume-here` (after it catches up with work done since the last session, and after each finished next step) and `discuss` (when it closes a topic) do this, and only at those points. The agent checks three signals: the step or topic just finished, the next step can start from the workspace files alone, and the session has grown long. No token count decides it. When all three hold, it suggests a new session with one command: the one next step 1 of `WHATNEXT.md` names, else `/resume-here <slug>`, and adds `/pause-here` only if the session holds something the workspace files do not yet have. It only suggests: it runs `pause-here` after you agree, and never clears the session on its own.
+
+## Why does the agent give only one command for the next session?
+
+Two commands make you choose, and the wrong one wastes a session. The agent gives one, picked from step 1 of `WHATNEXT.md`: the skill command it names (such as `/discuss <slug> <topic>`), else `/resume-here <slug>`. Inside the same session, answer "yes" to its recommendation to continue.
 
 ## What happens at a manual test under guard-plan?
 

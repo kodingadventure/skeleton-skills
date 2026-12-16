@@ -79,10 +79,8 @@ Done when: the three files exist, every template section is filled or removed on
 
 ### 7. Report
 
-In the workspace language: the `PRD.md` this skill wrote (its path), each idea left out of it (it stays in the session, one line per idea), the `/spin-off` suggestion when step 2 made one and it was not answered, the files written or updated (the index row included), the moves, the three languages, the baseline and weight total, the notes commit hash (or "notes not committed" and why), and the resume line:
+In the workspace language: the `PRD.md` this skill wrote (its path), each idea left out of it (it stays in the session, one line per idea), the `/spin-off` suggestion when step 2 made one and it was not answered, the files written or updated (the index row included), the moves, the three languages, the baseline and weight total, the notes commit hash (or "notes not committed" and why), and the resume line.
 
-```
-/resume-here <slug>   (or: "read <path>/CONTEXT.md, then continue with <path>/WHATNEXT.md")
-```
+The resume line holds exactly one command: the skill command that step 1 of `WHATNEXT.md` names, with its arguments (such as `/discuss <slug> <topic>`, `/guard-plan <plan>`, `/wrap-up <slug>`), when step 1 names a skill; otherwise `/resume-here <slug>` when `resume-here` is in your skill list; otherwise "read `<path>/CONTEXT.md`, then continue with `<path>/WHATNEXT.md`". Describe step 1 in words if that helps, but never write a second new-session command. Examples: `/resume-here <slug>`, `/discuss <slug> <topic>`.
 
 The resume line goes in this report only; later replies in this conversation do not repeat it.

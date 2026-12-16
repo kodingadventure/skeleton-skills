@@ -21,7 +21,7 @@ Use `resume-here` to do the next step. Use `discuss` to think about it first.
 | | `resume-here` | `discuss` |
 | --- | --- | --- |
 | Use it when | A fresh session should pick up where the last one stopped | You want to talk a topic through before any work starts |
-| What it writes | Whatever the next step produces. It first reads `WHATNEXT.md`, `CONTEXT.md` and the handoff `WHATNEXT.md` names, and checks them against git | No code, and no commits in your repo (it commits only the workspace notes, when your rules say so). Anything you settle is recorded in the workspace files |
+| What it writes | Whatever the next step produces. It first reads `WHATNEXT.md`, `CONTEXT.md` and the handoff `WHATNEXT.md` names, and checks them against git | No code, and no commits in your repo (it commits only the workspace notes, when your rules say so). Anything you settle is recorded in the workspace files. Say yes at its close to continue the work in the same session |
 | Starts on its own? | No (manual-only) | No (manual-only) |
 
 ## `execute-plan` and `guard-plan`
