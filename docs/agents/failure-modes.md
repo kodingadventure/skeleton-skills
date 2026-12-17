@@ -82,6 +82,16 @@ should have prevented.
 **Probe:** a stop check gets its own numbered step with a command to run and a `Done when` line
 that names it; read the step list alone and confirm the check is visible there.
 
+## decision-after-the-reads-it-governs
+
+**Shows up as:** a step that should decide how to do the work (delegate or not, which mode) sits
+after the step's own reading list, so the agent does the reads first and reaches the decision once
+the work it governs is done. In one test, `to-plan` read nine skill files itself because the
+delegation rule came after its per-repo reading list.
+**Probe:** the decision comes right after its inputs are known and before the first file is read,
+and the skill makes the agent announce it in one line (`Exploration: …`); re-run the scenario and
+check that the line precedes the first read.
+
 ## rule-restated-shorter-elsewhere
 
 **Shows up as:** a skill writes one list or rule twice, in full in a template and shortened in its
