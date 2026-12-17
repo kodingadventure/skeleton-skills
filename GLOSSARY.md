@@ -31,3 +31,15 @@ _Avoid_: Test script
 **Result file**:
 The record of one Manual Test Checkpoint — one row per scenario with its expected and observed result — kept next to the plan and read back by the guardian.
 _Avoid_: Test log, report
+
+**Explorer**:
+A sub-agent `to-plan` sends to read one target repo for a large exploration, whose report is re-checked before the plan cites it.
+_Avoid_: Scout, research agent
+
+**Fresh-session suggestion**:
+The agent's advice to close the session and continue in a new one, judged from visible signals (the step is done, the next step runs from the files, the session is long) rather than a token count.
+_Avoid_: Context reset, clear prompt
+
+**Safe-to-close line**:
+The first line of a workspace skill's close, saying whether the workspace files already hold everything the session produced, or what still lives only in the conversation.
+_Avoid_: Save status, handoff check
