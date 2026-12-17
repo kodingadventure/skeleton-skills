@@ -56,6 +56,7 @@ python3 <skill-dir>/scripts/page.py decide /tmp/review-page/decisions-round-2-20
    - Let no node branch out to more than 5 others.
    - Use up to 3 subgraphs: chained subgraphs stack downward and stay narrow. When more than 3 parties each do steps, draw a `sequenceDiagram`.
    - Keep label lines under 25 characters and break them with `&lt;br/&gt;`, written escaped like that: a raw `<br/>` inside `<pre class="mermaid">` is swallowed by the browser before Mermaid sees it. Quote speech inside a label with single quotes: a double quote ends the label.
+   - Wrap a label that holds `( ) [ ] { }` in double quotes, whole: `A["Cattle (40)"]`, `-->|"yes (all)"|`. Unquoted, the diagram fails with a syntax error. Speech inside keeps its single quotes: `A["'Cattle (40)'"]`.
    - Start every label with plain words, and number steps as `Step 1` or `1:`. Mermaid draws other Markdown (a list, a heading, a quote, a backtick) as "Unsupported markdown" instead of the text, and `page.py check` rejects it.
    - Colour a risky or open node with `classDef q` (yellow) and a new or chosen node with `classDef n` (green), as in the template.
 

@@ -216,7 +216,7 @@ def check_label(n, label, err, warn):
     if MD_UNSUPPORTED_START.match(plain) or "`" in plain:
         err(f"diagram {n}: label {label!r} holds Markdown that Mermaid renders as 'Unsupported markdown'. "
             "Start it with plain words, write 'Step 1' or '1:' instead of '1. ', and leave out backticks")
-    for part in re.split(r"<br\s*/?>", label):
+    for part in re.split(r"<br\s*/?>", label.strip('"')):
         if len(part) > MAX_LABEL_LINE:
             warn(f"diagram {n}: label line over {MAX_LABEL_LINE} characters, break it: {part!r}")
 
@@ -261,7 +261,40 @@ def check_sequence(n, lines, err, warn):
              "or split the flow by phase, when that makes the point clearer")
 
 
-# what-you-did/scripts/wyd.py has a copy of this check; change both.
+# Flowchart node shapes and |edge labels|, longest opener first, with the closer each one needs.
+SHAPES = (("(((", r"\)\)\)"), ("([", r"\]\)"), ("((", r"\)\)"), ("[[", r"\]\]"), ("[(", r"\)\]"), ("[/", r"[/\\]\]"),
+          ("[\\", r"[/\\]\]"), ("{{", r"\}\}"), ("[", r"\]"), ("(", r"\)"), ("{", r"\}"), ("|", r"\|"), (">", r"\]"))
+# A label written inside the link (A -- text --> B). Mermaid accepts brackets there.
+INLINE_LABEL = re.compile(r"(?:--|==|-\.)\s.*?(?:-{2,}[>xo]|-{3,}|={2,}[>xo]|={3,}|\.+-[>xo]?)")
+
+
+def split_labels(line):
+    """A flowchart line as (labels, the rest of it with every label taken out)."""
+    line = re.sub(r'@\{(?:"[^"]*"|[^}"])*\}', "", line)
+    labels, bare, i = [], "", 0
+    while i < len(line):
+        link = INLINE_LABEL.match(line, i)
+        if link:
+            bare, i = bare + "-->", link.end()
+            continue
+        for opener, closer in SHAPES:
+            # ">" opens a shape only right after a node id; anywhere else it is an arrow head.
+            if not line.startswith(opener, i) or (opener == ">" and not re.search(r"\w$", line[:i])):
+                continue
+            start = i + len(opener)
+            # A quoted label may hold the closer, so it is matched as a whole first.
+            m = (re.compile(rf'(\s*"[^"]*"\s*){closer}').match(line, start)
+                 or re.compile(rf"(.*?){closer}").match(line, start))
+            if m:
+                labels.append(m.group(1).strip())
+                i = m.end()
+                break
+        else:
+            bare, i = bare + line[i], i + 1
+    return labels, bare
+
+
+# what-you-did/scripts/wyd.py has a copy of split_labels and check_mermaid; change both.
 def check_mermaid(n, text, err, warn):
     lines = [l.strip() for l in text.strip().splitlines() if l.strip()]
     if lines and lines[0] == "---":
@@ -296,21 +329,27 @@ def check_mermaid(n, text, err, warn):
     direction = head[1] if len(head) > 1 else "TD"
     nodes, fanout, subgraphs = set(), {}, 0
     for line in lines[1:]:
-        if line.startswith("subgraph"):
-            subgraphs += 1
-            continue
         if re.match(r"(classDef|class|style|linkStyle|end\b|%%|click)", line):
             continue
-        for label in re.findall(r"\[(.*?)\]|\((.*?)\)|\{(.*?)\}", line):
-            # findall gives "" for the shapes that did not match; strip the rest of a shape like A([x]) or A((x)).
-            label = next((x for x in label if x), "").strip("()[]{}")
-            if '"' in label and not (label.startswith('"') and label.endswith('"')):
+        subgraph = line.startswith("subgraph")
+        labels, bare = split_labels(line[len("subgraph"):] if subgraph else line)
+        for label in labels:
+            quoted = len(label) > 1 and label.startswith('"') and label.endswith('"')
+            if '"' in label and not quoted:
                 err(f"diagram {n}: a double quote inside the label [{label}] ends it early; use single quotes")
+            elif not quoted and re.search(r"[()\[\]{}]", label):
+                err(f"diagram {n}: brackets in the unquoted label [{label}] break the diagram; "
+                    "wrap the whole label in double quotes")
             check_label(n, label, err, warn)
-        for label in re.findall(r"\|(.*?)\|", line):
-            check_label(n, label, err, warn)
-        bare = re.sub(r"\[.*?\]|\(.*?\)|\{.*?\}|\|.*?\|", "", line)
-        bare = re.sub(r"--\s[^>]*?-->|-\.\s[^>]*?\.->", "-->", bare)
+        # What is left of the line should hold no bracket: one here is unclosed or belongs to no shape.
+        if '"' not in bare and re.search(r"[()\[\]{}]", bare):
+            err(f"diagram {n}: brackets break the diagram in {line!r}; wrap the whole label in double quotes")
+        title = line[len("subgraph"):].strip()
+        if subgraph and "[" not in title and not title.startswith('"') and re.search(r"[(){}]", title):
+            err(f"diagram {n}: brackets break the diagram in {line!r}; write it as subgraph ID[\"title\"]")
+        if subgraph:
+            subgraphs += 1
+            continue
         chain = [t.strip() for t in ARROW.split(bare)]
         ids = [t for t in chain if re.fullmatch(r"\w+", t)]
         nodes.update(ids)
