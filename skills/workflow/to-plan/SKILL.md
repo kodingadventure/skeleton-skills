@@ -30,7 +30,7 @@ Each checkpoint carries `Runner: guardian` or `Runner: human`, set by the rule i
 ## Workflow
 
 - [ ] **1. Locate source material** — spec, issue, or conversation
-- [ ] **2. Explore the codebase** — collect every target repo, then per repo read its domain doc, gate and failure modes; find the doc pages the plan will touch, identify files to touch, classify phases, assign weights
+- [ ] **2. Explore the codebase** — collect every target repo, then per repo read its domain doc, gate and failure modes; find the doc pages the plan will touch, identify files to touch, classify phases, assign weights (decide first whether a sub-agent explores; see step 2)
 - [ ] **3. Write the plan** — location per the `writing-great-plan` skill's `references/plan-location.md`
 - [ ] **4. Read it as the runner** — run the `writing-great-plan` skill's `references/runner-check.md` against the written plan
 - [ ] **5. Present and iterate** — show the user, refine, hand off to execute-plan
@@ -48,6 +48,23 @@ If no source is passed, synthesise from the current conversation context. **Capt
 ### 2. Explore the codebase
 
 First collect every repo or target the executor will touch, each with its absolute path, including targets outside the current repo. This becomes the plan's `**Repo:**` line (a `## Environment` table only when the plan touches 2+ repos).
+
+**Decide who explores, before you open any file.**
+
+- **When.** Your harness can start a sub-agent with its own context (Claude Code's general-purpose agent is one example), **and** the exploration is large: two or more target repos, or you expect to open more than 5 code or doc files to find what the plan touches. Estimate from the source alone: a source that names more than 5 files, modules, skills or components, or asks for a change "in every" place of a kind, counts as more than 5. Do not count `docs/agents/domain.md`, `verify.md`, `failure-modes.md`, or files the conversation already quoted. Otherwise explore in this session, as the rest of this step says.
+- **Say it first.** Before the first read, write one line: `Exploration: sub-agent — <the count that crossed the threshold>` or `Exploration: in session — <why it is small, or no sub-agents>`. On `sub-agent`, the per-repo reads below are the explorer's brief, not yours.
+- **Dispatch.** Start one explorer per target repo, all in one message. Use a general-purpose sub-agent with no model override: what it finds decides what the plan says. Its brief carries:
+  - the repo's absolute path;
+  - the requirements, decisions and business rules it must locate, copied from the source;
+  - the reads this step lists for each repo: domain docs and ADRs per the Consumer Rules, `verify.md`, `failure-modes.md`, and the doc-page grep for each route, status, term and code name the plan changes;
+  - "change nothing";
+  - the report shape: each fact with the command or file read that established it; each file to touch with the symbol or section and what changes there; the failure-mode names that match each area; doc-page hits as `path: line text`; and what it could not settle.
+- **Back in the session.** The report is a claim, not evidence.
+  - Re-run every command whose result you copy into a `Provenance:` line.
+  - Read every file yourself whose content an item quotes, paraphrases, or names a section of.
+  - A fact with no command or file behind it is either checked by you or carried as `unverified — check first`.
+  - Reading the workspace's `CONTEXT.md` and `WHATNEXT.md` stays in this session.
+- **No sub-agents available.** Explore in this session; the plan comes out the same.
 
 Then, for each repo:
 
@@ -138,7 +155,7 @@ Checkpoints, sub-bullets, Suggested commit) — apply them while writing each it
 
 ### 4. Read it as the runner
 
-Run the `writing-great-plan` skill's `references/runner-check.md` against the written plan, fix what it finds, and tell the user in one line what changed (or "nothing to change"): one sentence, not a list; the details are in the plan.
+Run the `writing-great-plan` skill's `references/runner-check.md` against the written plan, fix what it finds, and give the user the one-line report that file ends with (what changed, and the fresh-eyes result).
 
 ### 5. Present the plan to the user
 
@@ -167,5 +184,5 @@ Iterate until approved. Do **not** start implementation — that is `execute-pla
 - **Every factual claim about the codebase carries `Provenance:` or the literal marker `unverified — check first`.** Required only when the executor would act on the claim without rechecking — a file's location, whether something exists, what a command does — not every sentence, and never `Provenance: read during planning` (omit the line instead). File paths must be real; explore the codebase first, read actual files, don't guess.
 - **A phase that repeats its checklist across a list of units (modules, files, endpoints) declares its execution grain.** Don't leave "run once per X" as the only signal once the list is more than a handful of items — see `writing-great-plan`'s "Repeating (per-unit) phases".
 - **Skill names must match exactly** the names your agent lists.
-- **Read the plan as its runner** before presenting it: run the `writing-great-plan` skill's `references/runner-check.md`, fix what it finds, and tell the user in one sentence what changed.
+- **Read the plan as its runner** before presenting it: run the `writing-great-plan` skill's `references/runner-check.md`, fix what it finds, and give the user its one-line report.
 - **No implementation.** This skill only creates the plan.

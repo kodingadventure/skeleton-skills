@@ -106,7 +106,7 @@ Two kinds of skills can start without you typing the name:
 - **Three workspace skills: `pause-here`, `spin-off` and `kickoff`.** They close a session, split a topic out, and turn a discussion into a workspace the moment you say so ("let's stop for today", "spin this off").
 - **The `workflow` and `agent` skills.** The agent may pick one when your request matches what it is for ("create a plan", "verify this"), and some are called by other skills: `to-plan` calls `writing-great-plan`, `execute-plan` calls `verify` and, under `Review: guardian`, stops each phase for the `/review-phase` you run, `review-page` steps in when there are two or more decisions, and `skill-from-context` only offers. Don't count on them starting by themselves, though: call them by name when it matters. A skill that calls another needs that one installed too.
 
-Everything else (the other workspace skills and all GitHub skills) is manual-only: it runs only when you call it by name. That's on purpose: you stay in control. The agent still sees these skills as installed, so other skills can recommend them (`whatnext` suggests `/wrap-up <slug>`, `guard-plan` prints `/resume-here <slug>`).
+Everything else (the other workspace skills and all GitHub skills) is manual-only: it runs only when you call it by name. That's on purpose: you stay in control. The agent still sees these skills as installed, so other skills can recommend them (`whatnext` suggests `/wrap-up <slug>`, `guard-plan` prints the one command for your next session).
 
 ## What is inside
 

@@ -45,7 +45,7 @@ echo '{"tool_input":{"command":"git commit -m x"}}' | CLAUDE_PROJECT_DIR="$PWD" 
 Progress reports are optional. `kickoff` asks whether anyone receives them, and the default is no audience.
 
 - `tracker` is still the work log: item status, weights and the Action Log. With no audience, `tracker report` and `tracker sent` decline, and `wrap-up` skips the final report.
-- `so-far` is for you, not for a reader. It opens a recap page that tells you what was done and decided, and why the next step is next. It only reads.
+- `so-far` is for you, not for a reader. It opens a recap page that tells you what was done and decided, and why the next step is next. It only reads. If you say yes to its recommendation to continue here, it starts the next step's skill in the same session.
 - `msg` drafts a chat message to a teammate, such as a question or a short update. If you work alone, you never need it.
 
 ## What does a good PRD look like?
@@ -76,6 +76,20 @@ Run one of these, depending on what you lost:
 ## Does guard-plan save tokens?
 
 That is the design goal, but it has not been measured, so this guide gives no number. Each phase runs in an agent with a fresh context, on a model chosen from the phase's Weight, and the main session only checks the result instead of doing the work. See [Model and effort](./model-and-effort.md) for the Weight table.
+
+## When does a skill start a sub-agent?
+
+Only when your agent can start one with its own context, and only where doing the work in your session would crowd it with output the skill does not need to read. `to-plan` hands a large codebase exploration to a sub-agent. A plan with L or XL work gets a fresh-eyes check by a sub-agent that reads the plan the way the executor will. `review-phase` and `guard-plan` send a test suite, a build or a drive of the surface to a `verify` sub-agent, which writes a full log; the guardian checks that log itself and does not take the sub-agent's word for it. Formatter and syntax checks stay in your session. Without sub-agents, every one of these runs in your session, with the same checks.
+
+The goal is focus and accuracy. Saving tokens is a side effect, not the aim.
+
+## Why does my agent sometimes suggest a fresh session?
+
+Only `resume-here` (after it catches up with work done since the last session, and after each finished next step) and `discuss` (when it closes a topic) run this check, and only at those points. `so-far` also closes its recap with one recommendation, continue here or a fresh session, and one command for later. The agent checks three signals: the step or topic just finished, the next step can start from the workspace files alone, and the session has grown long. No token count decides it. When all three hold, it suggests a new session with one command: the one next step 1 of `WHATNEXT.md` names, else `/resume-here <slug>`, and adds `/pause-here` only if the session holds something the workspace files do not yet have. It only suggests: it runs `pause-here` after you agree, and never clears the session on its own.
+
+## Why does the agent give only one command for the next session?
+
+Two commands make you choose, and the wrong one wastes a session. The agent gives one, picked from step 1 of `WHATNEXT.md`: the skill command it names (such as `/discuss <slug> <topic>`), else `/resume-here <slug>`. Inside the same session, answer "yes" to its recommendation to continue.
 
 ## What happens at a manual test under guard-plan?
 

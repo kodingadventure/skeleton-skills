@@ -15,9 +15,9 @@ Run the steps in order. Fix the plan as you go.
 9. **Plans from a feature workspace.** Read the decisions in `CONTEXT.md` and the guardrails in `WHATNEXT.md`, and compare them with the target repo's `CLAUDE.md` or `AGENTS.md`. A conflict becomes an Open Question whose `Default:` follows this order of authority: the user's latest instruction, the repo's rules, the workspace's decisions, then the skill's defaults.
 10. **Standalone phase files.** Each phase file has a `Repo:` line and absolute paths, and uses no placeholder that is defined only in the entry point. The executor is told not to open the entry point.
 
-When done, report one line to the user: what this check changed in the plan (or "nothing to change"). One sentence, not a list: the evidence is already in the plan.
+11. **Fresh-eyes check.** **When:** the plan has any phase or item of Weight L or XL, and your harness can start a sub-agent with its own context (Claude Code's Agent tool, for example). An S/M-only plan skips this step. Without sub-agents, skip it and say so in the report line. **Dispatch:** one sub-agent, with no model override. Give it only the plan's path (entry point and phase files) and each target repo's absolute path, never the conversation or the source material: the point is a reader who has only what the executor will have. It runs steps 1-10 against the plan, and reads each phase file as that phase's executor would. It reports each place where an executor would have to guess, ask, or act on a claim it cannot check, as `file — quoted line — why`. It changes nothing. **Back in the session:** a finding is a claim: check each one against the plan and the repo before you change the plan. Fix the ones that hold.
 
-For an L or XL plan, a fresh-eyes subagent may repeat the check on the finished plan when the harness has subagents. It is optional.
+When done, report one line to the user: what this check changed in the plan (or "nothing to change"), ending with the result of step 11: "fresh-eyes: N findings, M fixed", or "fresh-eyes: skipped — <reason>". One sentence, not a list: the evidence is already in the plan.
 
 ## Growth
 

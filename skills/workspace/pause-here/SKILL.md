@@ -94,11 +94,9 @@ Done when: a fresh agent reading `CONTEXT.md` and this file knows the first acti
 
 ### 7. Report
 
-Reply in the workspace language: the files written or updated (the index row included), the steps marked done, the notes commit hash (or "notes not committed" and why), one line on the next step, and the resume line:
+Reply in the workspace language: the files written or updated (the index row included), the steps marked done, the notes commit hash (or "notes not committed" and why), one line on the next step, and the resume line.
 
-```
-/resume-here <slug>   (or: "read <path>/CONTEXT.md, then continue with <path>/WHATNEXT.md")
-```
+The resume line holds exactly one command: the skill command that step 1 of `WHATNEXT.md` names, with its arguments (such as `/discuss <slug> <topic>`, `/guard-plan <plan>`, `/wrap-up <slug>`), when step 1 names a skill; otherwise `/resume-here <slug>` when `resume-here` is in your skill list; otherwise "read `<path>/CONTEXT.md`, then continue with `<path>/WHATNEXT.md`". Describe step 1 in words if that helps, but never write a second new-session command. Examples: `/resume-here <slug>`, `/discuss <slug> <topic>`.
 
 The resume line goes in this report only; later replies in this conversation do not repeat it.
 

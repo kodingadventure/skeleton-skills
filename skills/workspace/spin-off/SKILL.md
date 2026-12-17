@@ -79,7 +79,7 @@ Reply in the language of this conversation:
 - uncommitted files that belong to the thread, still in the working tree — commit them under the repo's rules before this session moves on, or leave them as the brief records;
 - the notes commit hash, or "notes not committed" and why;
 - one line: `<thread> now lives in <workspace>`;
-- the line to continue with: `/resume-here <slug>` or `/discuss <slug> <topic>` for an existing workspace; for a new one, the resume line from the `kickoff` report, `/resume-here <slug>`.
+- the line to continue the thread in a new session, holding exactly one command: for an existing workspace, the skill command that step 1 of its `WHATNEXT.md` names, with its arguments (such as `/discuss <slug> <topic>`, `/wrap-up <slug>`), else `/resume-here <slug>`; for a new one, the one command the `kickoff` report gives. Never write a second new-session command.
 
 From here on in this session, the thread belongs to the workspace. The continue line above is given once: when the user returns to the thread, say in one line that it now lives in <workspace>, give the continue line again only if they ask how to go on, and carry on with whatever else they bring.
 

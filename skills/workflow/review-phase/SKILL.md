@@ -25,6 +25,29 @@ and verification it runs itself.
 3. **Re-run the phase's own verification yourself.** Never accept the executor's report as given —
    running the check again is usually cheaper than reading the code that implements it, and it's
    strictly more conclusive: a report can be wrong about what it ran, a fresh run can't.
+
+   **Choose the route before you run any gate, and say it in one line:**
+   `Gates: sub-agent — <the suite, build or drive>` or `Gates: in session — <reason>`. Delegate
+   only when your harness can start a sub-agent with its own context, the `verify` skill is installed, and at least one gate
+   the diff hits is a test suite, a build, or a drive of the surface. A diff whose gates are only
+   formatter or syntax checks (`prettier --check`, `node --check`, `py_compile`, parsing JSON)
+   stays in the session, as does any review without a sub-agent or without `verify`: run the
+   gates as the rest of this step says.
+
+   On the sub-agent route, start a `verify` sub-agent (Claude Code: Sonnet, medium effort; the
+   verdict is yours, not its). Its brief holds: the repo path, "the staged diff"
+   (`git diff --cached`), a log path in the temp directory, and the test scope the repo's verify
+   config names for a review. It runs the "Run by a guardian" section of `verify`, which defines
+   the log format. Then decide from the log, not from its report:
+
+   - run `grep -n '^\$ \|^exit:' <log>` yourself;
+   - every gate row the diff hits must appear with `exit: 0`, or its failure must already be in
+     the baseline;
+   - a gate with no block is a gate you run yourself;
+   - read each failing block in full before you call it a defect;
+   - read the `## Surface` block for the behaviour check (see "A green gate is not a working
+     feature" below).
+
    The gates come from one source, in the same order as `execute-plan`: the `verify` skill when
    it is installed; otherwise `docs/agents/verify.md`; otherwise the plan header's `Verify:` line;
    with none of these, report `no gate`. Run a slow test suite at the scope the repo's verify
@@ -32,6 +55,7 @@ and verification it runs itself.
    runs only where that config says (e.g. the plan's last phase of that stack, or a diff into
    shared infrastructure); then report any failure outside the focused part with its cause line.
    With no such config, run the phase's own verification as written.
+
 4. **Probe the failure mode the phase's `Prone to:` line names** — even when nothing in the diff
    looks wrong. A mode that's already bitten this repo is the first place to look, not the last.
    The names resolve against the repo's `docs/agents/failure-modes.md`; `references/failure-modes.md`
