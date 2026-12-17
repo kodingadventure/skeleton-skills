@@ -1,5 +1,11 @@
 # skeleton-skills
 
+## 0.6.2
+
+### Patch Changes
+
+- [#43](https://github.com/kodingadventure/skeleton-skills/pull/43) [`238f03e`](https://github.com/kodingadventure/skeleton-skills/commit/238f03ededc94e79846db2938142d226e4a17b3a) Thanks [@budiadiono](https://github.com/budiadiono)! - `review-page` and `what-you-did`: the page check now rejects brackets in a flowchart label that is not wrapped in double quotes, which used to pass and then show Mermaid's syntax error on the page. `review-page` says when to quote a label, and the label line length no longer counts the wrapping quotes.
+
 ## 0.6.1
 
 ### Patch Changes
