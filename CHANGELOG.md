@@ -1,5 +1,47 @@
 # skeleton-skills
 
+## 0.6.0
+
+### Minor Changes
+
+- [#38](https://github.com/kodingadventure/skeleton-skills/pull/38) [`9170732`](https://github.com/kodingadventure/skeleton-skills/commit/91707320ad5f472e0a52eafebb2ce5dac53743e5) Thanks [@budiadiono](https://github.com/budiadiono)! - `discuss` ends with one recommendation, either continue here or start a fresh session, and one command for later. When you say yes to continuing, it starts the work skill (`to-plan`, `execute-plan`, `guard-plan`) in the same session without re-reading the workspace files.
+
+- [#38](https://github.com/kodingadventure/skeleton-skills/pull/38) [`28f2816`](https://github.com/kodingadventure/skeleton-skills/commit/28f28168d5a292f2d3b595bcc58273a764f028b1) Thanks [@budiadiono](https://github.com/budiadiono)! - `discuss` now starts its closing message by saying whether the session is safe to close. When everything is in the workspace files, it names them. When something lives only in the conversation, it names that and offers to record it before you end the session.
+
+- [#38](https://github.com/kodingadventure/skeleton-skills/pull/38) [`8e74c4e`](https://github.com/kodingadventure/skeleton-skills/commit/8e74c4ecc396dc341d7e63db6251a9eaf920ac53) Thanks [@budiadiono](https://github.com/budiadiono)! - `writing-great-plan` (through `to-plan`) now always runs a fresh-eyes check by a sub-agent on a plan that has an L or XL phase or item, when your agent supports sub-agents. The sub-agent reads the plan with only what the executor will have. Its findings are checked against the plan and the repo before the plan changes, and the one-line report says how many were found and fixed.
+
+- [#38](https://github.com/kodingadventure/skeleton-skills/pull/38) [`bb63b2d`](https://github.com/kodingadventure/skeleton-skills/commit/bb63b2df3b4506a2c6e073fc8c4b252ec1f90b60) Thanks [@budiadiono](https://github.com/budiadiono)! - `resume-here` (after each finished next step) and `discuss` (when it closes a topic) now suggest a fresh session when the topic is finished, the next step can start from the workspace files alone, and the session has grown long. No token count decides it. The agent only suggests: it runs `pause-here` after you agree, and never clears the session on its own.
+
+- [#38](https://github.com/kodingadventure/skeleton-skills/pull/38) [`270787b`](https://github.com/kodingadventure/skeleton-skills/commit/270787bf0453f013a89fabdeff356306fbb2a4f5) Thanks [@budiadiono](https://github.com/budiadiono)! - `review-phase` and `guard-plan` now run a test suite, a build or a drive of the surface through a `verify` sub-agent, when your agent supports sub-agents and `verify` is installed. The sub-agent writes every gate's full output to a log. The guardian decides from the `exit:` lines of that log, so long test output stays out of its session, and a gate with no block in the log counts as not run. A diff with only formatter or syntax gates still runs in the session. `verify` gets a "run by a guardian" mode that defines the log.
+
+- [#38](https://github.com/kodingadventure/skeleton-skills/pull/38) [`51c8108`](https://github.com/kodingadventure/skeleton-skills/commit/51c8108454a0c5dca28b3d5cd9b663281baac0bf) Thanks [@budiadiono](https://github.com/budiadiono)! - `guard-plan`, `pause-here` and `kickoff` give exactly one command for the next session: the one the next step names (such as `/discuss <slug> <topic>`), else `/resume-here <slug>`.
+
+- [#38](https://github.com/kodingadventure/skeleton-skills/pull/38) [`d1e7563`](https://github.com/kodingadventure/skeleton-skills/commit/d1e756367d0f5ae37213488e7b11d7251d713d21) Thanks [@budiadiono](https://github.com/budiadiono)! - `resume-here` catches up on work done since the last session without handing its close to `pause-here`, ends with whether the session is safe to close and one recommendation, and offers to start a step that names another skill instead of asking you to type it.
+
+- [#36](https://github.com/kodingadventure/skeleton-skills/pull/36) [`b254d33`](https://github.com/kodingadventure/skeleton-skills/commit/b254d335bac525475cd83c4c7233bb752bd6e506) Thanks [@budiadiono](https://github.com/budiadiono)! - `review-page`'s page check accepts sequence, state, ER and git diagrams, rejects other diagram types, and catches the sequence-diagram traps that break a diagram or silently cut its text (`;`, `#`, an opaque highlight). Flowchart size limits only warn now, and allow more: up to 6 nodes left to right, 5 branches from one node and 3 subgraphs.
+
+- [#36](https://github.com/kodingadventure/skeleton-skills/pull/36) [`6ed97ad`](https://github.com/kodingadventure/skeleton-skills/commit/6ed97ad8d7b4c5d7bc7ee73d5bdf3de7c404ad11) Thanks [@budiadiono](https://github.com/budiadiono)! - `review-page` picks the diagram type that fits the question: sequence diagrams for who does what between parties, state diagrams for status cycles, ER diagrams for data and vertical git graphs for branches; flowcharts stay the default. `what-you-did` draws who calls whom as a sequence diagram.
+
+- [#36](https://github.com/kodingadventure/skeleton-skills/pull/36) [`defe9ab`](https://github.com/kodingadventure/skeleton-skills/commit/defe9ab6963e7d35802c9fdeb8a765ae4a4bcee9) Thanks [@budiadiono](https://github.com/budiadiono)! - `review-page` keeps wide diagrams readable: a diagram whose text would shrink below 8px shows at its real size and scrolls sideways, and every diagram has an Enlarge button that opens it full screen with zoom.
+
+- [#38](https://github.com/kodingadventure/skeleton-skills/pull/38) [`51a1139`](https://github.com/kodingadventure/skeleton-skills/commit/51a1139026000eae714c791ce63ba8d805023771) Thanks [@budiadiono](https://github.com/budiadiono)! - `so-far` ends with one recommendation, either continue here or start a fresh session. When you say yes to continuing, it starts the next step's skill in the same session without re-reading the workspace. Its recap page shows one command, for a new session.
+
+- [#38](https://github.com/kodingadventure/skeleton-skills/pull/38) [`c98260f`](https://github.com/kodingadventure/skeleton-skills/commit/c98260f1f6d088bb53454e3f1161e8a7cbe61772) Thanks [@budiadiono](https://github.com/budiadiono)! - `to-plan` hands a large codebase exploration (two or more repos, or more than five files to open) to one sub-agent per repo when your agent supports it. It re-checks every fact it copies into the plan, and explores in the session as before otherwise.
+
+- [#36](https://github.com/kodingadventure/skeleton-skills/pull/36) [`4b2ed4b`](https://github.com/kodingadventure/skeleton-skills/commit/4b2ed4bc7c2591ff9285363516d951b03cbeefca) Thanks [@budiadiono](https://github.com/budiadiono)! - `what-you-did` pages keep wide diagrams readable like `review-page` pages: a diagram whose text would shrink below 8px scrolls sideways at its real size, every diagram has an Enlarge button, and the page check accepts sequence, state, ER and git diagrams.
+
+### Patch Changes
+
+- [#38](https://github.com/kodingadventure/skeleton-skills/pull/38) [`99d1a73`](https://github.com/kodingadventure/skeleton-skills/commit/99d1a737058a615c7ad12f2f2ce3cd53da49bc43) Thanks [@budiadiono](https://github.com/budiadiono)! - `resume-here` and `discuss` open their close with the safe-to-close line, before any summary of what was done.
+
+- [#38](https://github.com/kodingadventure/skeleton-skills/pull/38) [`c8391cb`](https://github.com/kodingadventure/skeleton-skills/commit/c8391cb8088994329d4cb0715f8f556b64f6dfdd) Thanks [@budiadiono](https://github.com/budiadiono)! - `resume-here` and `discuss` now say plainly when they suggest a fresh session, and why (which signals hold), so the suggestion can no longer be mistaken for the usual "pick this up later" line.
+
+- [#38](https://github.com/kodingadventure/skeleton-skills/pull/38) [`1cbef55`](https://github.com/kodingadventure/skeleton-skills/commit/1cbef55ffae8f55b5ab3c2598d5a56b797b5bcb6) Thanks [@budiadiono](https://github.com/budiadiono)! - `resume-here` also checks whether to suggest a fresh session right after it brings the workspace notes up to date with work done since the last session, not only after a finished next step.
+
+- [#38](https://github.com/kodingadventure/skeleton-skills/pull/38) [`fb8fc63`](https://github.com/kodingadventure/skeleton-skills/commit/fb8fc63c6466a62465ac51b9e1f12cff3ed4ce09) Thanks [@budiadiono](https://github.com/budiadiono)! - `spin-off` ends a hand-off to an existing workspace with one command for the next session, the one its next step names, instead of a choice of two.
+
+- [#38](https://github.com/kodingadventure/skeleton-skills/pull/38) [`6780868`](https://github.com/kodingadventure/skeleton-skills/commit/67808685832a300109da2f5382434c2173f5fc33) Thanks [@budiadiono](https://github.com/budiadiono)! - `to-plan` now decides whether a sub-agent explores the codebase before it opens any file, and says which way in one line (`Exploration: sub-agent — …` or `Exploration: in session — …`). A request that names more than five files, modules or skills counts as a large exploration.
+
 ## 0.5.0
 
 ### Minor Changes
