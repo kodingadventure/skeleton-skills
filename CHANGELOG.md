@@ -1,5 +1,11 @@
 # skeleton-skills
 
+## 0.6.1
+
+### Patch Changes
+
+- [#40](https://github.com/kodingadventure/skeleton-skills/pull/40) [`d9c556c`](https://github.com/kodingadventure/skeleton-skills/commit/d9c556c18f9eea78947cce876f95cd6109056559) Thanks [@budiadiono](https://github.com/budiadiono)! - `pause-here`: installs and updates again with the `skills` CLI. Its description had a `: ` that the CLI's YAML parser rejects, so `skills update` reported "Failed to update pause-here" and kept the old copy.
+
 ## 0.6.0
 
 ### Minor Changes
