@@ -155,3 +155,8 @@ names the new location. Name what has to move for users already on the old one.
 
 **Shows up as:** a skill's description lists only what the user says ("stop for today"), not the state that makes the skill needed. Any closing offer ("continue or stop?") then pulls the agent to that skill even when it has nothing to do: after `guard-plan` had already rewritten `WHATNEXT.md` and `TRACKER.md`, the agent still offered `/pause-here`. An "if installed" route behaves the same way when the target skill is hidden from the agent's skill list: `guard-plan` never printed `/resume-here <slug>` until the workspace skills kept `disable-model-invocation: false` (ADR 0018).
 **Probe:** the description names the state as one leading word (the files are *behind*), and every skill that stops a session says what its last report names instead. Write it as the condition to meet, not as a "Not for" clause: a ban names the skill and makes it more likely.
+
+## frontmatter-only-claude-code-reads
+
+**Shows up as:** a `SKILL.md` frontmatter value Claude Code accepts but the `skills` CLI's YAML parser rejects, most often a plain (unquoted) `description` with `: ` inside it. The skill still loads in this repo's own sessions, so nothing looks wrong, while every user's `skills update` reports "Failed to update <skill>" and `skills add` finds "No valid skills" (`pause-here` shipped this way in v0.5.0 and v0.6.0).
+**Probe:** `npm run check-frontmatter` (CI runs it on every pull request). Reword the value — an em dash in place of `: ` — or quote it.

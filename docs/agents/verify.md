@@ -10,6 +10,7 @@ formatting alone.
 | Touched path                          | Gate                                                                                 |
 | ------------------------------------- | ------------------------------------------------------------------------------------ |
 | `skills/**`, `plugins/**`             | `npm run format:check`                                                               |
+| `skills/*/*/SKILL.md`                 | `npm run check-frontmatter`                                                          |
 | `package.json`, `plugins/**`          | `npm run check-plugin-version`                                                       |
 | `**/*.mjs`                            | `node --check <file>` per changed file                                               |
 | `skills/workspace/hooks/**`           | `node --test "skills/workspace/hooks/*.test.mjs"`                                    |
