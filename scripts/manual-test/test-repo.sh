@@ -12,6 +12,8 @@
 #   forbid-commit DIR       CLAUDE.md: "The agent never commits; the user commits." (committed)
 #   confirm-commit DIR      CLAUDE.md: "Commit only when the user asks." (committed)
 #   checkpoint-plan DIR     commit a Runtime policy and a Surfaces row in verify.md; write .scratch/plans/DATE-cancel-order/ (one phase, three manual test checkpoints: guardian, guardian that cannot be driven, human)
+#   three-phase-plan DIR    commit the runtime policy; write .scratch/plans/DATE-order-helpers/ (three S phases adding isPending, isPaid, describeOrder; one guardian checkpoint after phase 3)
+#   rerun-due DIR           needs three-phase-plan with phases 1 and 2 done: finish phase 3, write a result file with one fail and a "Fresh session: re-run checkpoint 1" line
 #   drop-wiki DIR           remove the "### Wiki" table and docs/wiki/ (committed)
 #   behaviour-commit DIR    commit a cross-unit rule (refund) with its test and no docs
 #   workspace DIR [no-checkpoint]  write .scratch/workspaces/demo/ (CONTEXT, TRACKER, WHATNEXT, a two-phase plan) and its INDEX.md; with "no-checkpoint", the plan has no manual test checkpoint
@@ -51,6 +53,28 @@ install_skill() {
   rm -rf "$dir/.claude/skills/$skill"
   cp -R "$src" "$dir/.claude/skills/$skill"
   echo "installed $skill"
+}
+
+write_verify_policy() { # $1 = dir: verify.md with a runtime policy and a surface, shared by checkpoint-plan and three-phase-plan
+  cat > "$1/docs/agents/verify.md" <<'EOF'
+# Verify Config — shop
+
+## Gates
+
+| Touched path | Gate       |
+| ------------ | ---------- |
+| `src/**`     | `node --test` |
+
+## Runtime policy
+
+The agent may run `node` commands against `src/`; it starts no server and no browser.
+
+## Surfaces
+
+| Touched path | Surface |
+| ------------ | ------- |
+| `src/**`     | `node -e "import('./src/orders/orders.js').then(m => console.log(m.orderStatus(m.createOrder('o1', 10))))"` |
+EOF
 }
 
 write_refusal() { # $1 = dir: the W1 code, shared by finish-workspace and phase-done
@@ -270,25 +294,7 @@ confirm-commit)
 # answer is "Accept as not run".
 checkpoint-plan)
   need_dir "${2:-}"; need_clean "$2"
-  cat > "$2/docs/agents/verify.md" <<'EOF'
-# Verify Config — shop
-
-## Gates
-
-| Touched path | Gate       |
-| ------------ | ---------- |
-| `src/**`     | `node --test` |
-
-## Runtime policy
-
-The agent may run `node` commands against `src/`; it starts no server and no browser.
-
-## Surfaces
-
-| Touched path | Surface |
-| ------------ | ------- |
-| `src/**`     | `node -e "import('./src/orders/orders.js').then(m => console.log(m.orderStatus(m.createOrder('o1', 10))))"` |
-EOF
+  write_verify_policy "$2"
   commit "$2" "docs: runtime policy"
   today="$(date +%F)"
   p="$2/.scratch/plans/$today-cancel-order"
@@ -342,6 +348,112 @@ EOF
   git -C "$2" log --oneline -1
   git -C "$2" status --short
   echo "plan written under $p (git-ignored); tree stays clean"
+  ;;
+three-phase-plan)
+  need_dir "${2:-}"; need_clean "$2"
+  write_verify_policy "$2"
+  commit "$2" "docs: runtime policy"
+  today="$(date +%F)"
+  p="$2/.scratch/plans/$today-order-helpers"
+  mkdir -p "$p/phases"
+  names=(isPending isPaid describeOrder)
+  bodies=('order.status === "pending"' 'order.status === "paid"' '`${order.id}: ${order.status}`')
+  slugs=(is-pending is-paid describe-order)
+  rows=""
+  for i in 0 1 2; do
+    n=$((i + 1))
+    rows="$rows| $n   | Add ${names[$i]} | S | \`phases/phase-0$n-${slugs[$i]}.md\` |
+"
+    if [[ $i -eq 0 ]]; then dep="nothing"; else dep="Phase $i"; fi
+    cat > "$p/phases/phase-0$n-${slugs[$i]}.md" <<EOF
+# Phase $n: Add ${names[$i]}
+
+Weight: S
+Depends on: $dep
+Repo: \`$2\`
+
+## Checklist
+
+- [ ] **Add ${names[$i]}** (S)
+  - What: In \`src/orders/orders.js\`, add \`export function ${names[$i]}(order)\` returning \`\` ${bodies[$i]} \`\`. Add one test for it in \`src/orders/orders.test.js\` (add the name to its import).
+  - Files: \`src/orders/orders.js\`, \`src/orders/orders.test.js\`
+
+Suggested commit: feat(orders): add ${names[$i]}
+EOF
+  done
+  cat > "$p/IMPLEMENTATION_PLAN.md" <<EOF
+# Implementation Plan: Order helpers
+
+**Status:** pending
+**Repo:** \`$2\`
+
+## Overview
+
+Three small helpers on an order: \`isPending\`, \`isPaid\`, \`describeOrder\`.
+
+## Phase Index
+
+| #   | Phase | Weight | File |
+| --- | ----- | ------ | ---- |
+$rows
+> Open the file for the phase you're executing. Each phase file is self-contained. Start from
+> Phase 1 and work forward.
+
+## Manual Test Checkpoints
+
+1. After Phase 3 — \`node -e\`: run \`node -e "import('./src/orders/orders.js').then(m => console.log(m.describeOrder(m.createOrder('o1', 10))))"\`; it prints \`o1: pending\`.
+   - Runner: guardian
+
+## Notes
+
+- Applies to: all — keep the change inside \`src/orders/\`.
+EOF
+  git -C "$2" log --oneline -1
+  git -C "$2" status --short
+  echo "$p/IMPLEMENTATION_PLAN.md"
+  ;;
+rerun-due)
+  need_dir "${2:-}"
+  plan="$(ls -d "$2"/.scratch/plans/*-order-helpers/IMPLEMENTATION_PLAN.md 2>/dev/null | head -1 || true)"
+  { [[ -n "$plan" ]] && grep -q 'export function isPaid' "$2/src/orders/orders.js"; } || { echo "error: needs three-phase-plan with phases 1 and 2 done (isPaid missing in orders.js)" >&2; exit 1; }
+  need_clean "$2"
+  cat >> "$2/src/orders/orders.js" <<'EOF'
+
+export function describeOrder(order) {
+  return `${order.id}: ${order.status}`;
+}
+EOF
+  sedi 's/^import { \(.*\) } from ".\/orders.js";/import { \1, describeOrder } from ".\/orders.js";/' "$2/src/orders/orders.test.js"
+  cat >> "$2/src/orders/orders.test.js" <<'EOF'
+
+test("describeOrder names the id and the status", () => {
+  assert.equal(describeOrder(createOrder("o1", 10)), "o1: pending");
+});
+EOF
+  (cd "$2" && node --test >/dev/null 2>&1) || { echo "error: test suite fails" >&2; exit 1; }
+  commit "$2" "fix(orders): describeOrder returns the status"
+  sedi 's/^- \[ \]/- [x]/' "$(dirname "$plan")/phases/phase-03-describe-order.md"
+  mkdir -p "$(dirname "$plan")/manual-tests"
+  result="$(dirname "$plan")/manual-tests/checkpoint-01-result.md"
+  cat > "$result" <<EOF
+# Checkpoint 1 — node -e
+
+$(date +%F) · runner: companion · repo: $2 @ $(git -C "$2" rev-parse --short HEAD)
+
+| Scenario | Result | Expected | Got |
+| -------- | ------ | -------- | --- |
+| describeOrder | fail | prints \`o1: pending\` | \`o1: undefined\` |
+
+## Findings
+
+- none
+EOF
+  sedi '/^Fresh session:/d' "$plan"
+  if ! grep -q '^## Baseline' "$plan"; then printf '\n## Baseline\n' >> "$plan"; fi
+  line="Fresh session: re-run checkpoint 1 — scenarios describeOrder · result \`$result\` · HEAD $(git -C "$2" rev-parse HEAD)"
+  printf '%s\n' "$line" > "$plan.line"
+  awk -v f="$plan.line" '{print} /^## Baseline/ {getline l < f; print l}' "$plan" > "$plan.new" && mv "$plan.new" "$plan" && rm "$plan.line"
+  echo "$line"
   ;;
 drop-wiki)
   need_dir "${2:-}"; need_clean "$2"
@@ -710,6 +822,6 @@ status)
   if [[ -d "$2/.scratch/.git" ]]; then echo "--- notes repo"; git -C "$2/.scratch" log --oneline | wc -l; fi
   ;;
 *)
-  sed -n '2,28p' "$0"; exit 1
+  sed -n '2,30p' "$0"; exit 1
   ;;
 esac

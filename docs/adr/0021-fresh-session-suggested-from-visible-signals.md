@@ -1,6 +1,6 @@
 # A fresh session is suggested from visible signals, with no token count and no hook
 
-Status: accepted
+Status: accepted (extended to `guard-plan` by ADR 0024)
 
 ## Context
 
