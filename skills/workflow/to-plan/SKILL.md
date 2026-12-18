@@ -42,7 +42,7 @@ Work from whatever is already in the conversation. If the user passes a path or 
 - **Local markdown**: `.scratch/<feature-slug>/spec.md` or `.scratch/<feature-slug>/issues/<NN>-<slug>.md`
 - **GitHub**: `gh issue view <number> --comments`
 - **GitLab**: `glab issue view <number> --comments`
-- **Feature workspace**: an argument that names a workspace slug or path (a folder with a `CONTEXT.md` under the workspace root: `.scratch/workspaces/<slug>/` unless the repo's `CLAUDE.md` / `AGENTS.md` names another root), or a source file inside one. Read its `CONTEXT.md` decisions and `WHATNEXT.md` guardrails now, before step 2 decides who explores: the explorer's brief copies its claims from them.
+- **Feature workspace**: check this first, before step 2. The source is a feature workspace when an argument names one: its path, a file inside it, or a word that is its slug. Test each candidate word with `ls <workspace root>/<word>/CONTEXT.md` (the workspace root is `.scratch/workspaces/` unless the repo's `CLAUDE.md` / `AGENTS.md` names another). When one exists, read its `CONTEXT.md` decisions and `WHATNEXT.md` guardrails now: step 2's explorer brief copies its claims from them.
 
 If no source is passed, synthesise from the current conversation context. **Capture any mockups, wireframes, DTO shapes, or business rules discussed during the conversation** — these go into the plan as raw context, not as references the executor needs to chase down.
 
@@ -50,14 +50,14 @@ If no source is passed, synthesise from the current conversation context. **Capt
 
 First collect every repo or target the executor will touch, each with its absolute path, including targets outside the current repo. This becomes the plan's `**Repo:**` line (a `## Environment` table only when the plan touches 2+ repos).
 
-**Decide who explores, before you open any file.**
+**Decide who explores, before you open any code or doc file.** Step 1's source reads, the workspace check included, come first.
 
 - **When.** Your harness can start a sub-agent with its own context (Claude Code's general-purpose agent is one example), **and** the exploration is large: two or more target repos, or you expect to open more than 5 code or doc files to find what the plan touches. Estimate from the source alone: a source that names more than 5 files, modules, skills or components, or asks for a change "in every" place of a kind, counts as more than 5. Do not count `docs/agents/domain.md`, `verify.md`, `failure-modes.md`, or files the conversation already quoted. Otherwise explore in this session, as the rest of this step says.
 - **Say it first.** Before the first read, write one line: `Exploration: sub-agent — <the count that crossed the threshold> · <Sonnet, medium | session model, high>`, the second for runtime behaviour (see Dispatch); or `Exploration: in session — <why it is small, or no sub-agents>`. On `sub-agent`, the per-repo reads below are the explorer's brief, not yours.
 - **Dispatch.** Start one explorer per target repo, all in one message. Use a general-purpose sub-agent with `model` and `effort` filled in (Claude Code: the Agent tool). Default: Sonnet, effort medium. When the source asks for reasoning about runtime behaviour (concurrency, request or goroutine lifecycles, transactions), use the session's own model (leave `model` unset) with effort high. Never escalate for size: a large repo still gets one explorer, at the default. The explorer locates rather than quotes: paths, symbol names, line ranges and the command behind each fact, so this session reads only the snippets the plan will cite. On a runtime-behaviour topic it may add a short explanation, still without long quotes. Its brief carries:
   - the repo's absolute path;
   - the requirements, decisions and business rules it must locate, copied from the source;
-  - when the source is a feature workspace, the entries of its `findings/` and of the decisions section of its `CONTEXT.md` (whatever the workspace language calls it) that bear on the plan, copied as excerpts (not the files) under the heading "Claims to verify and extend, do not rediscover";
+  - when step 1 found a feature workspace, the entries of its `findings/` and of the decisions section of its `CONTEXT.md` (whatever the workspace language calls it) that bear on the plan, copied as excerpts (not the files) under the heading "Claims to verify and extend, do not rediscover";
   - the reads this step lists for each repo: domain docs and ADRs per the Consumer Rules, `verify.md`, `failure-modes.md`, and the doc-page grep for each route, status, term and code name the plan changes;
   - "change nothing";
   - the report shape, these sections in this order, one line per entry, no long quotes:
