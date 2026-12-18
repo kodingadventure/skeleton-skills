@@ -42,6 +42,7 @@ Work from whatever is already in the conversation. If the user passes a path or 
 - **Local markdown**: `.scratch/<feature-slug>/spec.md` or `.scratch/<feature-slug>/issues/<NN>-<slug>.md`
 - **GitHub**: `gh issue view <number> --comments`
 - **GitLab**: `glab issue view <number> --comments`
+- **Feature workspace**: check this first, before step 2. The source is a feature workspace when an argument names one: its path, a file inside it, or a word that is its slug. Test each candidate word with `ls <workspace root>/<word>/CONTEXT.md` (the workspace root is `.scratch/workspaces/` unless the repo's `CLAUDE.md` / `AGENTS.md` names another). When one exists, read its `CONTEXT.md` decisions and `WHATNEXT.md` guardrails now: step 2's explorer brief copies its claims from them.
 
 If no source is passed, synthesise from the current conversation context. **Capture any mockups, wireframes, DTO shapes, or business rules discussed during the conversation** — these go into the plan as raw context, not as references the executor needs to chase down.
 
@@ -49,21 +50,32 @@ If no source is passed, synthesise from the current conversation context. **Capt
 
 First collect every repo or target the executor will touch, each with its absolute path, including targets outside the current repo. This becomes the plan's `**Repo:**` line (a `## Environment` table only when the plan touches 2+ repos).
 
-**Decide who explores, before you open any file.**
+**Decide who explores, before you open any code or doc file.** Step 1's source reads, the workspace check included, come first.
 
 - **When.** Your harness can start a sub-agent with its own context (Claude Code's general-purpose agent is one example), **and** the exploration is large: two or more target repos, or you expect to open more than 5 code or doc files to find what the plan touches. Estimate from the source alone: a source that names more than 5 files, modules, skills or components, or asks for a change "in every" place of a kind, counts as more than 5. Do not count `docs/agents/domain.md`, `verify.md`, `failure-modes.md`, or files the conversation already quoted. Otherwise explore in this session, as the rest of this step says.
-- **Say it first.** Before the first read, write one line: `Exploration: sub-agent — <the count that crossed the threshold>` or `Exploration: in session — <why it is small, or no sub-agents>`. On `sub-agent`, the per-repo reads below are the explorer's brief, not yours.
-- **Dispatch.** Start one explorer per target repo, all in one message. Use a general-purpose sub-agent with no model override: what it finds decides what the plan says. Its brief carries:
+- **Say it first.** Before the first read, write one line: `Exploration: sub-agent — <the count that crossed the threshold> · <Sonnet, medium | session model, high>`, the second for runtime behaviour (see Dispatch); or `Exploration: in session — <why it is small, or no sub-agents>`. On `sub-agent`, the per-repo reads below are the explorer's brief, not yours.
+- **Dispatch.** Start one explorer per target repo, all in one message. Use a general-purpose sub-agent with `model` and `effort` filled in (Claude Code: the Agent tool). Default: Sonnet, effort medium. When the source asks for reasoning about runtime behaviour (concurrency, request or goroutine lifecycles, transactions), use the session's own model (leave `model` unset) with effort high. Never escalate for size: a large repo still gets one explorer, at the default. The explorer locates rather than quotes: paths, symbol names, line ranges and the command behind each fact, so this session reads only the snippets the plan will cite. On a runtime-behaviour topic it may add a short explanation, still without long quotes. Its brief carries:
   - the repo's absolute path;
   - the requirements, decisions and business rules it must locate, copied from the source;
+  - when step 1 found a feature workspace, the entries of its `findings/` and of the decisions section of its `CONTEXT.md` (whatever the workspace language calls it) that bear on the plan, copied as excerpts (not the files) under the heading "Claims to verify and extend, do not rediscover";
   - the reads this step lists for each repo: domain docs and ADRs per the Consumer Rules, `verify.md`, `failure-modes.md`, and the doc-page grep for each route, status, term and code name the plan changes;
   - "change nothing";
-  - the report shape: each fact with the command or file read that established it; each file to touch with the symbol or section and what changes there; the failure-mode names that match each area; doc-page hits as `path: line text`; and what it could not settle.
+  - the report shape, these sections in this order, one line per entry, no long quotes:
+    1. **Searches run**: each grep pattern or folder searched, with its hit count.
+    2. **Facts**: `fact — source`, the source being the command or `file:line`.
+    3. **Files to touch**: `path · symbol or section · lines · what changes`.
+    4. **Failure modes**: name → area.
+    5. **Doc-page hits**: `path: line text`.
+    6. **Known claims**: only when the brief passed claims; each one `confirmed`, `contradicted` or `not checked`, with its source.
+    7. **Could not settle**: always present, `none` when empty.
+
+    At most 120 lines. Shorten the form, never the content: no entry under Files to touch or Could not settle is dropped to fit. A report that still runs over starts with `Over limit: <reason>`.
 - **Back in the session.** The report is a claim, not evidence.
   - Re-run every command whose result you copy into a `Provenance:` line.
   - Read every file yourself whose content an item quotes, paraphrases, or names a section of.
   - A fact with no command or file behind it is either checked by you or carried as `unverified — check first`.
-  - Reading the workspace's `CONTEXT.md` and `WHATNEXT.md` stays in this session.
+  - Check every claim the report marks `contradicted` before the plan relies on it, and read the searches it ran: a file the plan needs that no search could have found is yours to look for.
+  - Reading the workspace's `CONTEXT.md` and `WHATNEXT.md` stays in this session; the explorer gets only the excerpts its brief copies.
 - **No sub-agents available.** Explore in this session; the plan comes out the same.
 
 Then, for each repo:
@@ -73,7 +85,7 @@ Then, for each repo:
 - Read `docs/agents/failure-modes.md` if it exists and note which entries match each phase; these become that phase's `Prone to:` line. If the file is absent, pass nothing rather than inventing failure modes.
 - Find the doc pages the plan will touch. Take the doc files from the Docs Layout in `docs/agents/domain.md` (the `### Wiki` table, glossaries, reference docs; without one, `docs/` and the README), and `grep -rln` each route, status, term and code name the plan changes. A sentence that one phase makes wrong becomes a doc item in that phase, quoted with its replacement; every other hit is a page for the docs phase (the `writing-great-plan` skill's "Docs phase"). Note which documentation skills your agent lists: only those become items.
 
-If the source lives in a feature workspace, also read the decisions in its `CONTEXT.md` and the guardrails in its `WHATNEXT.md`. A conflict between those and a repo's `CLAUDE.md` / `AGENTS.md` becomes an Open Question (step 9 of `runner-check.md`).
+If the source lives in a feature workspace, the decisions and guardrails you read in step 1 apply here: a conflict between those and a repo's `CLAUDE.md` / `AGENTS.md` becomes an Open Question (step 9 of `runner-check.md`).
 
 Then identify the files that will be touched. **Read the actual files** — don't guess their contents.
 
@@ -93,7 +105,7 @@ grain (see its "Repeating (per-unit) phases").
 - **Outside a workspace:** see the `writing-great-plan` skill's `references/plan-location.md`.
 - **Inside a workspace** (the source lives in a folder with a `CONTEXT.md` set up by `/kickoff`, `.scratch/workspaces/<slug>/` unless the repo's `CLAUDE.md` / `AGENTS.md` names another root):
   - Write to `<workspace>/plans/<NN>-<plan-name>/IMPLEMENTATION_PLAN.md` (`NN` = the next free number).
-  - Write in the workspace language from `CONTEXT.md` `## Workspace rules`; code, file names and UI strings stay literal.
+  - Write in the workspace language from `CONTEXT.md` `## Workspace rules`; code, file names, UI strings and the docs phase's template lines (the `writing-great-plan` skill's "Docs phase") stay literal.
   - List the plan under `CONTEXT.md` `## Plans`.
   - Refresh this workspace's row in the root `INDEX.md` (the areas the plan touches, today's date).
   - Give the Phase Index a `Tracker` column naming each phase's work item ID(s) from `TRACKER.md` (an item spread over several phases is listed on each; it becomes `done` after its last one). `execute-plan` and `review-phase` read that column to update `TRACKER.md` and `WHATNEXT.md` after each phase.

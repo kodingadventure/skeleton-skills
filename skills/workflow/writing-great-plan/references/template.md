@@ -316,7 +316,7 @@ session's range — including each phase's `Suggested commit:` line.>
 
 ## Docs phase
 
-The last phase of a feature plan that changes behaviour (rule: `SKILL.md` → "Docs phase"). In a single-file plan the same items sit under `### Phase <N>: Documentation — Weight: M`. Copy the `Review check:` line into the plan word for word.
+The last phase of a feature plan that changes behaviour (rule: `SKILL.md` → "Docs phase"). In a single-file plan the same items sit under `### Phase <N>: Documentation — Weight: M`. Copy the Context lines and the `Review check:` line into the plan word for word, in English even when the plan is written in another language.
 
 ```markdown
 # Phase <N>: Documentation
