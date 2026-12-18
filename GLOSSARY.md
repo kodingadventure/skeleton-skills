@@ -33,7 +33,7 @@ The record of one Manual Test Checkpoint — one row per scenario with its expec
 _Avoid_: Test log, report
 
 **Explorer**:
-A sub-agent `to-plan` sends to locate what a plan touches in one target repo, whose report is re-checked before the plan cites it.
+A sub-agent a skill sends to locate things in one repo, whose report is re-checked before the skill relies on it.
 _Avoid_: Scout, research agent
 
 **Fresh-session suggestion**:

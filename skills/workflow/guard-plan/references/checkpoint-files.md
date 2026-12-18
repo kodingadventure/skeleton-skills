@@ -46,3 +46,14 @@ Written in the plan entry point's `## Baseline` before the guardian waits or sto
 ```markdown
 Waiting: checkpoint <N> — prompt `<path>` · result `<path>` · HEAD <sha>
 ```
+
+## Fresh session line
+
+Written in the plan entry point's `## Baseline` when the guardian stops for a fresh session, in English whatever the plan's language, and deleted by the session that takes over. One of:
+
+```markdown
+Fresh session: phase <N> · HEAD <sha>
+Fresh session: re-run checkpoint <N> — scenarios <names, as the result file words them> · result `<path>` · HEAD <sha>
+```
+
+`<sha>` is the full `git rev-parse HEAD` of the target repo after the last commit. Never write it next to a `Waiting:` line: that stop already continues in a new session.
