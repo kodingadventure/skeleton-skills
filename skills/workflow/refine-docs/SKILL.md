@@ -29,7 +29,7 @@ workflows. Never write to a path you remember from another repo.
 Read `docs/agents/domain.md` and find its `## Docs Layout` block. Two cases, kept apart:
 
 - **File missing** → stop before changing anything, with one message: `docs/agents/domain.md` is created by the `setup-matt-pocock-skills` skill from `mattpocock/skills`, which is not installed or not set up here; see this repo's README for the pinned install command. Do not create the file yourself.
-- **File present, `## Docs Layout` block missing** → infer the layout and offer to write the block (Workflow 0).
+- **File present, `## Docs Layout` block missing** → run Workflow 0, which infers the layout and offers to write the block.
 
 The block names this repo's
 glossaries, reference docs, topic guides, code units, deep-context tier, ADR location, and
@@ -48,7 +48,7 @@ on its `Writer` row edits. Never edit those files: list the flow gaps for the us
 skill (`/update-wiki <range>` if installed).
 
 - **Block present** → it's the truth. Write only to files it names.
-- **Block absent** (file present) → infer the layout (see `references/docs-layout.md`), and **offer to write the block** (Workflow 0) before doing anything else. An inferred layout re-derived every run is where drift comes from.
+- **Block absent** (file present) → run Workflow 0 before doing anything else: it decides who explores, infers the layout, and **offers to write the block**. An inferred layout re-derived every run is where drift comes from.
 - **Table absent** → that concern doesn't exist here. Don't invent it; a repo with no reference docs shouldn't get its first `ARCHITECTURE.md` as a side effect of a vocabulary fix.
 
 ## Plan-driven usage (via execute-plan)
@@ -95,10 +95,20 @@ then reduce to glossary and ADR upkeep.
 Run when `docs/agents/domain.md` exists but has no `## Docs Layout` block, or when a docs audit reported
 layout drift (a block path that doesn't exist on disk).
 
-1. **Explore** — infer glossaries, reference docs, code units, and ADR location per `references/docs-layout.md`
-2. **Show the user the draft block** and let them correct it — you're inferring intent from file layout, and a wrong glob silently misdirects every future audit
-3. **Write** it into `docs/agents/domain.md` using the template in `references/docs-layout.md`
-4. **Emit only tables the repo actually has** — an empty Reference docs table invites inventing files
+1. **Decide who explores, before you open any document.** Count first, without opening a file: `git ls-files '*.md' | wc -l`.
+   - **When.** More than 30 Markdown files, **and** your harness can start a sub-agent with its own context.
+   - **Say it first**, as a message of its own before the next command: `Mapping: sub-agent — <N> Markdown files` or `Mapping: in session — <N> Markdown files · <the condition that does not hold>`. The count decides, not how small the files look. Whoever runs this skill asks for this sub-agent: when the count is met, start it yourself, and do not ask first or stay in the session because nobody named a sub-agent. On `sub-agent`, do not open a document until its report is back.
+   - **Dispatch.** One general-purpose sub-agent with `model` and `effort` filled in: Sonnet, effort medium (Claude Code: the Agent tool). Its brief carries the repo's absolute path, the "Inferring a layout" and "Table semantics" sections of `references/docs-layout.md` copied in full, and "change nothing; do not write the block". Tell it to judge a document by its content, not its file name. It reports at most 100 lines, in these sections:
+     1. **Searches run**: each command, with its count.
+     2. **Documents**: `path or glob · kind · the heading or line that shows it`, where kind is glossary, reference doc, topic guide, wiki page, wiki index, ADR, or none of these. Files of one kind in one folder share a line with their count.
+     3. **Code units**: `glob · what a unit is · the manifest or folder that shows it`.
+     4. **Could not settle**: always present, `none` when empty.
+   - **Back in the session.** The report is a claim, not evidence. Compare it with your own `git ls-files '*.md'`: every file must fall under one of its lines, and a file that does not is yours to open. Open each document you are about to list as a glossary, reference doc or topic guide, and one file per glob. Choosing the tables and writing the draft stay here.
+   - **No sub-agents available.** Explore in this session and judge each document by its content; the block comes out the same.
+2. **Infer** glossaries, reference docs, topic guides, wiki, code units, and ADR location per `references/docs-layout.md`, from the report or your own exploration
+3. **Show the user the draft block** and let them correct it — you're inferring intent from file layout, and a wrong glob silently misdirects every future audit
+4. **Write** it into `docs/agents/domain.md` using the template in `references/docs-layout.md`
+5. **Emit only tables the repo actually has** — an empty Reference docs table invites inventing files
 
 Never put this config in a `GLOSSARY.md`: glossaries are vocabulary only. And never edit
 `setup-matt-pocock-skills` or `domain-modeling` (both from `mattpocock/skills`) to accommodate the block — it's additive, they ignore it.
