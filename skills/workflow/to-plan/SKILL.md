@@ -42,6 +42,7 @@ Work from whatever is already in the conversation. If the user passes a path or 
 - **Local markdown**: `.scratch/<feature-slug>/spec.md` or `.scratch/<feature-slug>/issues/<NN>-<slug>.md`
 - **GitHub**: `gh issue view <number> --comments`
 - **GitLab**: `glab issue view <number> --comments`
+- **Feature workspace**: an argument that names a workspace slug or path (a folder with a `CONTEXT.md` under the workspace root: `.scratch/workspaces/<slug>/` unless the repo's `CLAUDE.md` / `AGENTS.md` names another root), or a source file inside one. Read its `CONTEXT.md` decisions and `WHATNEXT.md` guardrails now, before step 2 decides who explores: the explorer's brief copies its claims from them.
 
 If no source is passed, synthesise from the current conversation context. **Capture any mockups, wireframes, DTO shapes, or business rules discussed during the conversation** — these go into the plan as raw context, not as references the executor needs to chase down.
 
@@ -84,7 +85,7 @@ Then, for each repo:
 - Read `docs/agents/failure-modes.md` if it exists and note which entries match each phase; these become that phase's `Prone to:` line. If the file is absent, pass nothing rather than inventing failure modes.
 - Find the doc pages the plan will touch. Take the doc files from the Docs Layout in `docs/agents/domain.md` (the `### Wiki` table, glossaries, reference docs; without one, `docs/` and the README), and `grep -rln` each route, status, term and code name the plan changes. A sentence that one phase makes wrong becomes a doc item in that phase, quoted with its replacement; every other hit is a page for the docs phase (the `writing-great-plan` skill's "Docs phase"). Note which documentation skills your agent lists: only those become items.
 
-If the source lives in a feature workspace, also read the decisions in its `CONTEXT.md` and the guardrails in its `WHATNEXT.md`. A conflict between those and a repo's `CLAUDE.md` / `AGENTS.md` becomes an Open Question (step 9 of `runner-check.md`).
+If the source lives in a feature workspace, the decisions and guardrails you read in step 1 apply here: a conflict between those and a repo's `CLAUDE.md` / `AGENTS.md` becomes an Open Question (step 9 of `runner-check.md`).
 
 Then identify the files that will be touched. **Read the actual files** — don't guess their contents.
 
