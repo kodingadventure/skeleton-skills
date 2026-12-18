@@ -1,5 +1,15 @@
 # skeleton-skills
 
+## 0.7.0
+
+### Minor Changes
+
+- [#47](https://github.com/kodingadventure/skeleton-skills/pull/47) [`5d4686c`](https://github.com/kodingadventure/skeleton-skills/commit/5d4686ca8edcbebdc5b6f425e6f108a25415d119) Thanks [@budiadiono](https://github.com/budiadiono)! - `to-plan`: the explorer now runs on Sonnet at medium effort, and on the session's model at high effort only when the plan turns on runtime behaviour. It locates what the plan touches instead of quoting it, reports the searches it ran in a fixed seven-section report of at most 120 lines, and checks the workspace's findings and decisions instead of rediscovering them. `writing-great-plan`: the fresh-eyes check runs on Sonnet at high effort, and the docs phase's template lines stay in English in a plan written in another language.
+
+### Patch Changes
+
+- [#47](https://github.com/kodingadventure/skeleton-skills/pull/47) [`5075385`](https://github.com/kodingadventure/skeleton-skills/commit/5075385f8cf8ad9bd99ececb2f44f2c0c520e694) Thanks [@budiadiono](https://github.com/budiadiono)! - `to-plan`: a feature workspace named in the arguments is recognised in step 1 and its decisions are read before exploring, so the explorer's brief carries the workspace's claims.
+
 ## 0.6.2
 
 ### Patch Changes
