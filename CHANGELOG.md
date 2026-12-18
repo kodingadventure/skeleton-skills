@@ -1,5 +1,19 @@
 # skeleton-skills
 
+## 0.8.0
+
+### Minor Changes
+
+- [#51](https://github.com/kodingadventure/skeleton-skills/pull/51) [`8d124c3`](https://github.com/kodingadventure/skeleton-skills/commit/8d124c39b5ffe20fda527f743b5f7eed144a82e3) Thanks [@budiadiono](https://github.com/budiadiono)! - `guard-plan`: a long guardian session now stops at a safe point, before the next phase or before a repeated checkpoint test, once it has guarded two phases or repeated a test round. It gives one command, `/guard-plan <plan>`, and a new session picks up at the same place, including a test that still has to be repeated. Answer "go on" to stay in the session, or ask for the whole plan in one run.
+
+- [#51](https://github.com/kodingadventure/skeleton-skills/pull/51) [`5bb9325`](https://github.com/kodingadventure/skeleton-skills/commit/5bb93257ef4e4453afcdd8ffce559aadfd0f0d00) Thanks [@budiadiono](https://github.com/budiadiono)! - `refine-docs`: when a large repo (more than 30 Markdown files) has no Docs Layout yet, a sub-agent now maps its documents, and your session checks the map and writes the draft for you to correct. Documents are recognised by their content, not only their file name. Without sub-agents it explores in your session.
+
+- [#51](https://github.com/kodingadventure/skeleton-skills/pull/51) [`48c0baa`](https://github.com/kodingadventure/skeleton-skills/commit/48c0baa9e98a393a1ce7cd8f49e8ce9cbe5bc923) Thanks [@budiadiono](https://github.com/budiadiono)! - `update-wiki`: for a change that touches three or more code units, in a wiki of six or more flow pages, the search for wiki pages and tests now runs in a sub-agent, so your session stays focused on the code and the writing. It opens every page and test the sub-agent names before relying on it. Without sub-agents it searches in your session as before.
+
+- [#51](https://github.com/kodingadventure/skeleton-skills/pull/51) [`b65a2d9`](https://github.com/kodingadventure/skeleton-skills/commit/b65a2d9e4d8a0b3ecce7ec90f202faa6f6f65194) Thanks [@budiadiono](https://github.com/budiadiono)! - `what-you-did`: when you ask it to explain a part that more than five other files use, the search for callers now runs in a sub-agent, including callers that use an alias or a re-export. Your session reads every caller it shows and does the explaining. Without sub-agents it searches in your session.
+
+- [#49](https://github.com/kodingadventure/skeleton-skills/pull/49) [`c64f92e`](https://github.com/kodingadventure/skeleton-skills/commit/c64f92e7582399c1630203bdc48543c77fb16cc9) Thanks [@budiadiono](https://github.com/budiadiono)! - `wrap-up`: run it before the merge and its ADRs, glossary terms and moved findings are committed on the feature branch, so they land in the same pull request as the work; run it again after the merge to move the workspace to `## Shipped` and hand over the folder. The second run checks commits added in between. Work that is already merged is still closed in one run. `pause-here` and `whatnext` now point to `wrap-up` before the merge.
+
 ## 0.7.0
 
 ### Minor Changes
