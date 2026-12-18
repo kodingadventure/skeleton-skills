@@ -6,7 +6,7 @@ It names model tiers only (Haiku, Sonnet, Opus, Fable), not version numbers, so 
 
 ## What is already automatic
 
-Four things need no choice from you:
+These need no choice from you:
 
 - **Phase executors.** `guard-plan` (and `execute-plan`, when it dispatches a batch of phases) picks the agent from the phase's Weight. Each agent carries its own model and effort in its frontmatter. (With the plugin install they are named `phase-agents:phase-s` and so on.)
 
@@ -21,6 +21,7 @@ Four things need no choice from you:
 
 - **Manual test guide sessions.** When `guard-plan` hands you a manual test, the command it prints opens the guide session with a suggested model and effort (Sonnet, medium, unless the test needs diagnosis). A checkpoint the agent runs itself uses a companion sub-agent with the same defaults (Sonnet, medium; high when it must drive a browser or diagnose output).
 - **Planning sub-agents.** `to-plan` sends a large exploration to an explorer on Sonnet, medium effort, and on your session's model with high effort when the plan turns on runtime behaviour such as concurrency or transactions. The fresh-eyes check of a plan with L or XL work runs on Sonnet, high effort, so it reads the plan the way the executor will.
+- **Search sub-agents.** When a change is wide and the wiki is not small, `update-wiki` sends the search for wiki pages and tests to a sub-agent on Sonnet, medium effort. Reading the code, judging and writing use your session's model.
 - **`msg`.** It sets `model: haiku` in its own frontmatter, because drafting a short chat message is light work.
 
 Only Claude Code honours these settings. Every other skill uses the model and effort of your session. Change them with `/model` and `/effort`.
