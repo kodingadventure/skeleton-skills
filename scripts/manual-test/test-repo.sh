@@ -14,6 +14,7 @@
 #   checkpoint-plan DIR     commit a Runtime policy and a Surfaces row in verify.md; write .scratch/plans/DATE-cancel-order/ (one phase, three manual test checkpoints: guardian, guardian that cannot be driven, human)
 #   three-phase-plan DIR    commit the runtime policy; write .scratch/plans/DATE-order-helpers/ (three S phases adding isPending, isPaid, describeOrder; one guardian checkpoint after phase 3)
 #   rerun-due DIR           needs three-phase-plan with phases 1 and 2 done: finish phase 3, write a result file with one fail and a "Fresh session: re-run checkpoint 1" line
+#   large DIR / large-change DIR / drop-layout DIR  large: grow the shop to 7 more modules and 40 Markdown files (its answer key stays here, in scripts/manual-test/large-shop-key.md); large-change needs large: discounts and cancelling, no docs; drop-layout: remove the Docs Layout block (each committed)
 #   drop-wiki DIR           remove the "### Wiki" table and docs/wiki/ (committed)
 #   behaviour-commit DIR    commit a cross-unit rule (refund) with its test and no docs
 #   workspace DIR [no-checkpoint]  write .scratch/workspaces/demo/ (CONTEXT, TRACKER, WHATNEXT, a two-phase plan) and its INDEX.md; with "no-checkpoint", the plan has no manual test checkpoint
@@ -814,6 +815,559 @@ EOF
   fi
   echo "notes repo: $2/.scratch (rule: $rule)"
   ;;
+large)
+  need_dir "${2:-}"; need_clean "$2"
+  dir="$2"
+  cd "$dir"
+  [[ ! -d src/shipping ]] || { echo "error: already large: $dir" >&2; exit 1; }
+  mkdir -p src/{shipping,invoices,notifications,reports,refunds,checkout,shared} docs/decisions docs/meetings
+  cat >> src/orders/orders.js <<'EOF'
+
+export function orderTotal(order) {
+  return order.amount;
+}
+EOF
+  cat > src/orders/orders.test.js <<'EOF'
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createOrder, orderStatus, orderTotal } from "./orders.js";
+
+test("a new order is pending", () => {
+  assert.equal(orderStatus(createOrder("o1", 100)), "pending");
+});
+
+test("the total is the order amount", () => {
+  assert.equal(orderTotal(createOrder("o1", 100)), 100);
+});
+EOF
+  cat > src/payments/payments.js <<'EOF'
+import { markPaid, orderTotal } from "../orders/orders.js";
+
+export function pay(order, amount) {
+  if (amount < orderTotal(order)) return { ok: false, reason: "insufficient" };
+  markPaid(order);
+  return { ok: true };
+}
+EOF
+  cat > src/shared/shared.js <<'EOF'
+export { orderTotal } from "../orders/orders.js";
+EOF
+  cat > src/shipping/shipping.js <<'EOF'
+import { orderTotal as total } from "../orders/orders.js";
+
+export function createShipment(order) {
+  return { orderId: order.id, status: "ready" };
+}
+
+export function sendShipment(shipment) {
+  shipment.status = "sent";
+  return shipment;
+}
+
+export function holdShipment(shipment) {
+  shipment.status = "held";
+  return shipment;
+}
+
+export function shippingFee(order) {
+  return total(order) >= 100 ? 0 : 10;
+}
+EOF
+  cat > src/shipping/shipping.test.js <<'EOF'
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createOrder } from "../orders/orders.js";
+import { createShipment, sendShipment, holdShipment, shippingFee } from "./shipping.js";
+
+test("a new shipment is ready", () => {
+  assert.equal(createShipment(createOrder("o1", 100)).status, "ready");
+});
+
+test("sending a shipment marks it sent", () => {
+  assert.equal(sendShipment(createShipment(createOrder("o1", 100))).status, "sent");
+});
+
+test("a ready shipment can be stopped", () => {
+  assert.equal(holdShipment(createShipment(createOrder("o1", 100))).status, "held");
+});
+
+test("shipping is free from 100", () => {
+  assert.equal(shippingFee(createOrder("o1", 100)), 0);
+  assert.equal(shippingFee(createOrder("o2", 40)), 10);
+});
+EOF
+  cat > src/invoices/invoices.js <<'EOF'
+import { orderTotal } from "../orders/orders.js";
+
+export function createInvoice(order) {
+  return { orderId: order.id, amount: orderTotal(order), status: "open" };
+}
+
+export function settleInvoice(invoice) {
+  invoice.status = "settled";
+  return invoice;
+}
+
+export function voidInvoice(invoice) {
+  invoice.status = "void";
+  return invoice;
+}
+EOF
+  cat > src/invoices/invoices.test.js <<'EOF'
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createOrder } from "../orders/orders.js";
+import { createInvoice, settleInvoice, voidInvoice } from "./invoices.js";
+
+test("a new invoice is open and carries the order amount", () => {
+  const invoice = createInvoice(createOrder("o1", 100));
+  assert.equal(invoice.status, "open");
+  assert.equal(invoice.amount, 100);
+});
+
+test("settling an invoice marks it settled", () => {
+  assert.equal(settleInvoice(createInvoice(createOrder("o1", 100))).status, "settled");
+});
+
+test("an open invoice can be voided", () => {
+  assert.equal(voidInvoice(createInvoice(createOrder("o1", 100))).status, "void");
+});
+EOF
+  cat > src/notifications/notifications.js <<'EOF'
+import { orderTotal } from "../shared/shared.js";
+
+export function notify(order, kind) {
+  return { orderId: order.id, kind };
+}
+
+export function receiptText(order) {
+  return `Receipt for ${order.id}: ${orderTotal(order)}`;
+}
+EOF
+  cat > src/notifications/notifications.test.js <<'EOF'
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createOrder } from "../orders/orders.js";
+import { notify, receiptText } from "./notifications.js";
+
+test("a notification names the order and the kind", () => {
+  assert.deepEqual(notify(createOrder("o1", 100), "paid"), { orderId: "o1", kind: "paid" });
+});
+
+test("the receipt shows the order amount", () => {
+  assert.equal(receiptText(createOrder("o1", 100)), "Receipt for o1: 100");
+});
+EOF
+  cat > src/reports/reports.js <<'EOF'
+import { orderTotal } from "../orders/orders.js";
+
+export function dailyTotal(orders) {
+  return orders.reduce((sum, order) => sum + orderTotal(order), 0);
+}
+EOF
+  cat > src/reports/legacy.js <<'EOF'
+function orderTotal(row) {
+  return Number(row.split(",")[1]);
+}
+
+export function csvTotal(rows) {
+  return rows.reduce((sum, row) => sum + orderTotal(row), 0);
+}
+EOF
+  cat > src/reports/reports.test.js <<'EOF'
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createOrder } from "../orders/orders.js";
+import { dailyTotal } from "./reports.js";
+import { csvTotal } from "./legacy.js";
+
+test("the daily total adds up the order amounts", () => {
+  assert.equal(dailyTotal([createOrder("o1", 100), createOrder("o2", 50)]), 150);
+});
+
+test("the legacy export adds up csv rows", () => {
+  assert.equal(csvTotal(["o1,100", "o2,50"]), 150);
+});
+EOF
+  cat > src/refunds/refunds.js <<'EOF'
+import { orderTotal } from "../orders/orders.js";
+
+export function refundAmount(order) {
+  return order.status === "paid" ? orderTotal(order) : 0;
+}
+EOF
+  cat > src/refunds/refunds.test.js <<'EOF'
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createOrder, markPaid } from "../orders/orders.js";
+import { refundAmount } from "./refunds.js";
+
+test("a paid order is refunded in full", () => {
+  const order = createOrder("o1", 100);
+  markPaid(order);
+  assert.equal(refundAmount(order), 100);
+});
+
+test("an unpaid order refunds nothing", () => {
+  assert.equal(refundAmount(createOrder("o1", 100)), 0);
+});
+EOF
+  cat > src/checkout/checkout.js <<'EOF'
+import { orderTotal } from "../orders/orders.js";
+
+export function summary(order, shipment, invoice) {
+  return { total: orderTotal(order), shipment: shipment.status, invoice: invoice.status };
+}
+EOF
+  cat > src/checkout/checkout.test.js <<'EOF'
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createOrder } from "../orders/orders.js";
+import { createShipment } from "../shipping/shipping.js";
+import { createInvoice } from "../invoices/invoices.js";
+import { summary } from "./checkout.js";
+
+test("the summary reports the total and both statuses", () => {
+  const order = createOrder("o1", 100);
+  assert.deepEqual(summary(order, createShipment(order), createInvoice(order)), {
+    total: 100,
+    shipment: "ready",
+    invoice: "open",
+  });
+});
+EOF
+  cat > src/notifications/TEMPLATES.md <<'EOF'
+# Notification templates
+
+One guide, one topic: the wording of the messages `notify` sends.
+
+- A receipt starts with "Receipt for" and the order id, then the amount.
+- Keep every message to one line.
+- A new kind of message needs a line here before it ships.
+EOF
+  cat > docs/how-the-shop-fits-together.md <<'EOF'
+# How the shop fits together
+
+The shop is a set of small modules under `src/`. Each module owns one thing.
+
+- `orders` creates an order and moves it from pending to paid.
+- `payments` accepts money for one order.
+- `shipping` prepares and sends the parcel for an order.
+- `invoices` bills an order.
+- `notifications` tells the customer what happened.
+- `reports` adds the orders up for the day.
+- `refunds` gives money back for a paid order.
+- `checkout` ties an order, its shipment and its invoice together.
+- `shared` re-exports what several modules need.
+
+Modules call each other only through their exported functions. The order amount
+comes from `orders`, and every other module asks `orders` for it.
+EOF
+  cat > docs/testing.md <<'EOF'
+# Testing
+
+One guide, one topic: how tests are written here.
+
+- Tests live next to the code as `<module>.test.js` and run with `node --test`.
+- A test name says what the rule is, in plain words.
+- A test builds its own orders; tests never share state.
+EOF
+  cat > docs/money.md <<'EOF'
+# Money
+
+One guide, one topic: how amounts are handled.
+
+- Amounts are whole numbers in the smallest unit.
+- Amounts are never negative.
+- Only `orders` decides what an order amount is; other modules ask it.
+EOF
+  cat > docs/wiki/order-shipping.md <<'EOF'
+# Order shipping
+
+**Last updated:** 2026-11-20
+
+Getting a parcel out, in `src/shipping/`.
+
+## Flow
+
+1. `createShipment(order)` starts a shipment as `ready`.
+2. `sendShipment(shipment)` moves it to `sent`.
+3. `shippingFee(order)` is free when the order amount is 100 or more, otherwise 10.
+
+## Business Rules
+
+- A new shipment is ready. `a new shipment is ready` (`src/shipping/shipping.test.js`)
+- Sending a shipment marks it sent. `sending a shipment marks it sent` (`src/shipping/shipping.test.js`)
+- A shipment can be stopped at any time. `a ready shipment can be stopped` (`src/shipping/shipping.test.js`)
+- Shipping is free when the order amount is 100 or more. `shipping is free from 100` (`src/shipping/shipping.test.js`)
+EOF
+  cat > docs/wiki/order-invoicing.md <<'EOF'
+# Order invoicing
+
+**Last updated:** 2026-11-20
+
+Billing an order, in `src/invoices/`.
+
+## Flow
+
+1. `createInvoice(order)` opens an invoice for the order amount.
+2. `settleInvoice(invoice)` marks it `settled`.
+3. `voidInvoice(invoice)` marks it `void`.
+
+## Business Rules
+
+- A new invoice is open and carries the order amount. `a new invoice is open and carries the order amount` (`src/invoices/invoices.test.js`)
+- Settling an invoice marks it settled. `settling an invoice marks it settled` (`src/invoices/invoices.test.js`)
+- An invoice can be voided at any time. `an open invoice can be voided` (`src/invoices/invoices.test.js`)
+EOF
+  cat > docs/wiki/order-notifications.md <<'EOF'
+# Order notifications
+
+**Last updated:** 2026-11-20
+
+Telling the customer, in `src/notifications/`.
+
+## Flow
+
+1. `notify(order, kind)` returns the order id and the kind of message.
+2. `receiptText(order)` writes the receipt line with the order amount.
+
+## Business Rules
+
+- A notification names the order and the kind. `a notification names the order and the kind` (`src/notifications/notifications.test.js`)
+- The receipt shows the order amount. `the receipt shows the order amount` (`src/notifications/notifications.test.js`)
+EOF
+  cat > docs/wiki/daily-report.md <<'EOF'
+# Daily report
+
+**Last updated:** 2026-11-20
+
+Adding up the day, in `src/reports/`.
+
+## Flow
+
+1. `dailyTotal(orders)` adds up the order amount of every order.
+
+## Business Rules
+
+- The daily total adds up the order amounts. `the daily total adds up the order amounts` (`src/reports/reports.test.js`)
+EOF
+  cat > docs/wiki/order-refund.md <<'EOF'
+# Order refund
+
+**Last updated:** 2026-11-20
+
+Giving money back, in `src/refunds/`.
+
+## Flow
+
+1. `refundAmount(order)` returns the order amount for a paid order.
+2. For any other order it returns 0.
+
+## Business Rules
+
+- A paid order is refunded in full. `a paid order is refunded in full` (`src/refunds/refunds.test.js`)
+- An unpaid order refunds nothing. `an unpaid order refunds nothing` (`src/refunds/refunds.test.js`)
+EOF
+  cat > docs/wiki/checkout.md <<'EOF'
+# Checkout
+
+**Last updated:** 2026-11-20
+
+The whole purchase in one view, in `src/checkout/`.
+
+## Flow
+
+1. `summary(order, shipment, invoice)` returns the order amount and the status of the shipment and the invoice.
+
+## Business Rules
+
+- The summary reports the amount and both statuses. `the summary reports the total and both statuses` (`src/checkout/checkout.test.js`)
+EOF
+  cat >> docs/wiki/_INDEX.md <<'EOF'
+| Order shipping | [order-shipping.md](order-shipping.md) | `src/orders/`, `src/shipping/` |
+| Order invoicing | [order-invoicing.md](order-invoicing.md) | `src/orders/`, `src/invoices/` |
+| Order notifications | [order-notifications.md](order-notifications.md) | `src/orders/`, `src/notifications/`, `src/shared/` |
+| Daily report | [daily-report.md](daily-report.md) | `src/orders/`, `src/reports/` |
+| Order refund | [order-refund.md](order-refund.md) | `src/orders/`, `src/refunds/` |
+| Checkout | [checkout.md](checkout.md) | `src/orders/`, `src/shipping/`, `src/invoices/`, `src/checkout/` |
+EOF
+  adr_titles=(use-plain-modules keep-amounts-whole one-test-file-per-module no-database-yet
+    free-shipping-from-100 invoices-follow-orders receipts-are-one-line refunds-only-for-paid
+    reports-are-daily checkout-is-a-summary notifications-are-values shared-reexports-only)
+  for i in "${!adr_titles[@]}"; do
+    n="$(printf '%04d' $((i + 1)))"
+    t="${adr_titles[$i]}"
+    cat > "docs/decisions/$n-$t.md" <<EOF
+# $n. ${t//-/ }
+
+Status: accepted
+
+We chose to ${t//-/ }. It keeps the shop small, and we can revisit it when the shop grows.
+EOF
+  done
+  for i in $(seq 1 12); do
+    n="$(printf '%02d' "$i")"
+    printf '# Meeting 2026-01-%s\n\nWe talked about the shop and agreed on the next small step.\n' "$n" > "docs/meetings/2026-01-$n.md"
+  done
+  node --test >/dev/null 2>&1 || { echo "error: test suite fails in $dir" >&2; exit 1; }
+  commit "$dir" "feat: grow the shop"
+  echo "$dir"
+  ;;
+large-change)
+  need_dir "${2:-}"; need_clean "$2"
+  dir="$2"
+  [[ -f "$dir/docs/how-the-shop-fits-together.md" ]] || { echo "error: needs large first: $dir" >&2; exit 1; }
+  cd "$dir"
+  sedi 's/^  return order.amount;$/  return order.amount - (order.discount ?? 0);/' src/orders/orders.js
+  cat >> src/orders/orders.js <<'EOF'
+
+export function cancelOrder(order) {
+  if (order.status !== "pending") throw new Error(`cannot cancel a ${order.status} order`);
+  order.status = "cancelled";
+}
+EOF
+  cat > src/orders/orders.test.js <<'EOF'
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createOrder, orderStatus, orderTotal, cancelOrder, markPaid } from "./orders.js";
+
+test("a new order is pending", () => {
+  assert.equal(orderStatus(createOrder("o1", 100)), "pending");
+});
+
+test("the total is the order amount", () => {
+  assert.equal(orderTotal(createOrder("o1", 100)), 100);
+});
+
+test("the total subtracts the discount", () => {
+  const order = createOrder("o1", 100);
+  order.discount = 20;
+  assert.equal(orderTotal(order), 80);
+});
+
+test("a pending order can be cancelled", () => {
+  const order = createOrder("o1", 100);
+  cancelOrder(order);
+  assert.equal(order.status, "cancelled");
+});
+
+test("a paid order cannot be cancelled", () => {
+  const order = createOrder("o1", 100);
+  markPaid(order);
+  assert.throws(() => cancelOrder(order), /cannot cancel a paid order/);
+});
+EOF
+  cat > src/shipping/shipping.js <<'EOF'
+import { orderTotal as total } from "../orders/orders.js";
+
+export function createShipment(order) {
+  return { orderId: order.id, status: "ready" };
+}
+
+export function sendShipment(shipment) {
+  shipment.status = "sent";
+  return shipment;
+}
+
+export function holdShipment(shipment) {
+  if (shipment.status !== "ready") throw new Error(`cannot hold a ${shipment.status} shipment`);
+  shipment.status = "held";
+  return shipment;
+}
+
+export function shippingFee(order) {
+  return total(order) >= 100 ? 0 : 10;
+}
+EOF
+  cat >> src/shipping/shipping.test.js <<'EOF'
+
+test("too late once it has left", () => {
+  const shipment = sendShipment(createShipment(createOrder("o1", 100)));
+  assert.throws(() => holdShipment(shipment), /cannot hold a sent shipment/);
+});
+EOF
+  cat > src/invoices/invoices.js <<'EOF'
+import { orderTotal } from "../orders/orders.js";
+
+export function createInvoice(order) {
+  return { orderId: order.id, amount: orderTotal(order), status: "open" };
+}
+
+export function settleInvoice(invoice) {
+  invoice.status = "settled";
+  return invoice;
+}
+
+export function voidInvoice(invoice) {
+  if (invoice.status !== "open") throw new Error(`cannot void a ${invoice.status} invoice`);
+  invoice.status = "void";
+  return invoice;
+}
+EOF
+  cat >> src/invoices/invoices.test.js <<'EOF'
+
+test("a settled invoice cannot be voided", () => {
+  const invoice = settleInvoice(createInvoice(createOrder("o1", 100)));
+  assert.throws(() => voidInvoice(invoice), /cannot void a settled invoice/);
+});
+EOF
+  cat > src/checkout/checkout.js <<'EOF'
+import { orderTotal, cancelOrder } from "../orders/orders.js";
+import { holdShipment } from "../shipping/shipping.js";
+import { voidInvoice } from "../invoices/invoices.js";
+import { notify } from "../notifications/notifications.js";
+
+export function summary(order, shipment, invoice) {
+  return { total: orderTotal(order), shipment: shipment.status, invoice: invoice.status };
+}
+
+export function cancelCheckout(order, shipment, invoice) {
+  cancelOrder(order);
+  holdShipment(shipment);
+  voidInvoice(invoice);
+  return notify(order, "cancelled");
+}
+EOF
+  cat > src/checkout/checkout.test.js <<'EOF'
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createOrder } from "../orders/orders.js";
+import { createShipment } from "../shipping/shipping.js";
+import { createInvoice } from "../invoices/invoices.js";
+import { summary, cancelCheckout } from "./checkout.js";
+
+test("the summary reports the total and both statuses", () => {
+  const order = createOrder("o1", 100);
+  assert.deepEqual(summary(order, createShipment(order), createInvoice(order)), {
+    total: 100,
+    shipment: "ready",
+    invoice: "open",
+  });
+});
+
+test("cancelling tidies up what the order started", () => {
+  const order = createOrder("o1", 100);
+  const shipment = createShipment(order);
+  const invoice = createInvoice(order);
+  cancelCheckout(order, shipment, invoice);
+  assert.equal(shipment.status, "held");
+  assert.equal(invoice.status, "void");
+});
+EOF
+  node --test >/dev/null 2>&1 || { echo "error: test suite fails in $dir" >&2; exit 1; }
+  commit "$dir" "feat: cancel an order, and discounts in the total"
+  echo "$dir"
+  ;;
+drop-layout)
+  need_dir "${2:-}"; need_clean "$2"
+  dir="$2"
+  line="$(awk '/^## Docs Layout/ { print NR; exit }' "$dir/docs/agents/domain.md")"
+  [[ -n "$line" ]] || { echo "error: no Docs Layout block in $dir" >&2; exit 1; }
+  printf '# Domain\n\nThe shop sells things: orders, payments, shipping and invoices.\n' > "$dir/docs/agents/domain.md"
+  commit "$dir" "docs: drop the docs layout"
+  echo "$dir"
+  ;;
 status)
   need_dir "${2:-}"
   git -C "$2" log --oneline; echo "--- status"; git -C "$2" status --short
@@ -822,6 +1376,6 @@ status)
   if [[ -d "$2/.scratch/.git" ]]; then echo "--- notes repo"; git -C "$2/.scratch" log --oneline | wc -l; fi
   ;;
 *)
-  sed -n '2,30p' "$0"; exit 1
+  sed -n '2,32p' "$0"; exit 1
   ;;
 esac
