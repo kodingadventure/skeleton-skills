@@ -62,16 +62,23 @@ The workspace folder is ignored by git and then deleted. Whatever exists only in
 
 Here is the pattern. Suppose an expensive finding came out of a workspace: the first fix for "refuse a second payment" assumed an order is paid only once, and a failing test showed that a retry after a timeout also arrives as a second payment. The finding sat only in the workspace folder until `wrap-up` moved it into a repo document. Without that step, the next feature would have paid for the same discovery again.
 
-`/wrap-up <slug>` does this, in order:
+Run `/wrap-up <slug>` twice: once when the work is done but not merged, and once after the merge. Think of moving house: you pack before the truck leaves, and hand over the keys after it arrives.
 
-1. Starts from the updated default branch. If the pull request is still open, it stops and tells you to merge first. In a repo with no remote it says so, skips the pull, and checks locally that your branch is merged.
-2. Checks that every work item is `done`, or that you chose to continue anyway.
-3. Writes the ADRs still owed, from the decisions tagged `ADR: candidate`.
-4. Moves new vocabulary into the glossary and checks that what shipped is documented.
-5. Sorts `findings/`: each file is either `repo: <path>` (moved into the repo) or `scope: workspace` (goes away with the folder).
-6. Commits the repo side, including a `Workspace root:` or `Plan root:` line a skill left uncommitted when it is that file's only change, and never anything inside the workspace folder.
-7. Writes the final report, when the workspace has a report audience.
-8. Moves the workspace to `## Shipped` in `INDEX.md`, with where the knowledge landed, and tells you the exact folder to delete. It does not delete it.
+**Before the merge**, on the feature branch, so that the notes land in the same pull request:
+
+1. Checks that every work item is `done`, or that you chose to continue anyway.
+2. Writes the ADRs still owed, from the decisions tagged `ADR: candidate`.
+3. Moves new vocabulary into the glossary and checks that what shipped is documented.
+4. Sorts `findings/`: each file is either `repo: <path>` (moved into the repo) or `scope: workspace` (goes away with the folder).
+5. Commits the repo side, including a `Workspace root:` or `Plan root:` line a skill left uncommitted when it is that file's only change, and never anything inside the workspace folder. Then it stops, and you merge.
+
+**After the merge:**
+
+1. Checks the commits added to the branch since the first run. Only when one of them made a note wrong does it need a small extra pull request.
+2. Writes the final report, when the workspace has a report audience.
+3. Moves the workspace to `## Shipped` in `INDEX.md`, with where the knowledge landed, and tells you the exact folder to delete. It does not delete it.
+
+If the pull request changes after the first run, you can run `/wrap-up` again before merging: it looks only at the new commits. If the work is already merged, or you work straight on `main`, one run does everything.
 
 Do not wait for `wrap-up` to write documentation. Workspaces often stay open for weeks while a release is pending, and a wiki written only at the end falls that far behind.
 

@@ -82,7 +82,7 @@ Overwrite it, keeping its section headings (the shape is in [`references/whatnex
 - **Waiting on**: people and what they owe, each linked to its question file.
 - **Guardrails**: what the next agent keeps doing or holds back on, stated as the target behaviour.
 
-**Every work item `done`** → next step 1 is `/wrap-up <slug>`: the ADRs still owed, durable findings and vocabulary into the repo, the final report, then the user deleting the folder. When the work still sits in an open pull request, step 1 is the user merging it, and step 2 is switching to the default branch and pulling (`git switch <default> && git pull --ff-only`) before `/wrap-up <slug>`. In a repo with no remote (`git remote` prints nothing) there is no pull request and nothing to pull: when the work is on a feature branch, step 1 is the user merging it into the default branch locally. Either way the wrap-up commits on top of the merged work, never on the feature branch.
+**Every work item `done`** → next step 1 is `/wrap-up <slug>`, also while the work still sits on its feature branch or in an open pull request: it commits the ADRs still owed, the durable findings and the vocabulary there, so they merge with the work. When `WHATNEXT.md` already holds a `Wrap-up notes:` line, that first visit is done: keep the line word for word; step 1 is the user merging the work, and step 2 is `/wrap-up <slug>` again, which closes the workspace. Work already merged → step 1 is `/wrap-up <slug>`.
 
 Keep it under about 40 lines; detail belongs in the handoff, a finding or a question.
 

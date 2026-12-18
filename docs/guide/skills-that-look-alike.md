@@ -54,7 +54,7 @@ Use `pause-here` to stop for now. Use `wrap-up` when the feature is finished.
 
 | | `pause-here` | `wrap-up` |
 | --- | --- | --- |
-| Use it when | You stop with work not yet recorded, or `WHATNEXT.md` is behind | Every work item is done |
+| Use it when | You stop with work not yet recorded, or `WHATNEXT.md` is behind | Every work item is done: once before the merge, once after |
 | What it writes | `WHATNEXT.md`, `TRACKER.md`, findings, questions, and a handoff when needed. The workspace stays live | The ADRs still owed, durable findings moved into the repo, a final report if the workspace has an audience, and the `INDEX.md` row moved to Shipped. You delete the folder yourself |
 | Starts on its own? | Yes, when you stop and the workspace files are behind | No (manual-only) |
 
