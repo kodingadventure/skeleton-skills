@@ -13,6 +13,7 @@ A skill step may hand work to a sub-agent only under these rules:
 - **Only work that needs the repo, not the conversation.** Exploring code, reading a written plan with fresh eyes, running gates. Anything that depends on what was said in the session stays in it.
 - **Delegation is optional.** When the harness cannot start a sub-agent, the step runs in the session and produces the same output.
 - **A size threshold.** Small work stays in the session; each delegating step names its own threshold.
+- **The agent decides, and the step says so.** Whether to delegate follows from the threshold, not from the user naming a sub-agent. Some harnesses tell their agent to start sub-agents only on request, so the step states that running the skill is that request.
 - **The report carries provenance.** Every fact comes with the command or file read that established it.
 - **The report is a claim, not evidence.** The main agent re-runs every command whose result it copies, and reads every file it quotes or changes, before acting on it.
 - **Each delegating step states its own rule** (when, brief, check, fallback), instead of pointing to a shared rule, because rules that live only in a principles section get skipped and skills are installed separately.

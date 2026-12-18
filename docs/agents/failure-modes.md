@@ -87,10 +87,23 @@ that names it; read the step list alone and confirm the check is visible there.
 **Shows up as:** a step that should decide how to do the work (delegate or not, which mode) sits
 after the step's own reading list, so the agent does the reads first and reaches the decision once
 the work it governs is done. In one test, `to-plan` read nine skill files itself because the
-delegation rule came after its per-repo reading list.
-**Probe:** the decision comes right after its inputs are known and before the first file is read,
+delegation rule came after its per-repo reading list. In another, `update-wiki` asked for a count
+that only the diff could give, so the agent opened the diff and every wiki page in one command and
+decided afterwards; a sentence forbidding that changed nothing, moving the decision did.
+**Probe:** the decision rests only on counts a listing gives (`git diff --stat`, `ls`, `git grep -l`),
+comes right after its inputs are known and before the first file is read,
 and the skill makes the agent announce it in one line (`Exploration: …`); re-run the scenario and
 check that the line precedes the first read.
+
+## delegation-waits-for-permission
+
+**Shows up as:** a step hands work to a sub-agent above a threshold, the threshold is met, and the
+agent still does the work itself because "the user did not ask for a sub-agent". A harness can tell
+its agent to start sub-agents only when the user asks, and the skill's "when" reads as weaker than
+that. A threshold written without its counts fails the same way: the agent calls the work small.
+**Probe:** the step says that running the skill asks for the sub-agent, and its announcement line
+holds the counts (`Search: sub-agent — 4 code units, 7 flow pages`). Run the scenario with
+`--output-format stream-json` and count the Agent calls in the log; the skill's report is not proof.
 
 ## rule-restated-shorter-elsewhere
 
