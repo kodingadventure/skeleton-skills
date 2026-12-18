@@ -126,7 +126,7 @@ The `workflow` skills work alone; inside a feature workspace they also use the `
 3. Settle what the PRD left open with `/discuss <slug>`, or just keep talking.
 4. Run `/to-plan`, then `/execute-plan` (one session) or `/guard-plan` (sub-agents that each do one phase; needs the executor agents above). If unsure, start with `/execute-plan`.
 5. Stop with `/pause-here <slug>`; come back with `/resume-here <slug>`. Lost? `/whatnext` tells you where you are.
-6. Done? `/wrap-up <slug>` closes it out (and drafts a final report if the workspace has someone to report to).
+6. Done? Run `/wrap-up <slug>` before you merge, so its notes land with the work, and once more after the merge to close the workspace (and draft a final report if it has someone to report to).
 
 The full flow, with every other command, is in [skills/workspace/README.md](./skills/workspace/README.md#the-flow).
 

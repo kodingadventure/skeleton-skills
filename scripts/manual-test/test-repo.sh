@@ -23,6 +23,7 @@
 #   phase-done DIR          needs workspace: commit the W1 code only; the workspace files stay behind
 #   staged-phase DIR [failing]  needs workspace: stage the W1 code and its test without committing; with "failing", also stage a test named "staged check that fails" that fails
 #   feature-branch DIR NAME [merged]  branch NAME off main with one commit and stay on it; with "merged", merge it into main (--no-ff) first
+#   land-branch DIR NAME    needs feature-branch: add a follow-up commit on NAME, merge it into main (--no-ff), stay on NAME
 #   notes-repo DIR [rule]   needs workspace or prd: git init DIR/.scratch and commit its notes; with "rule", write the notes-commit rule to DIR/CLAUDE.local.md (kept out of git via .git/info/exclude)
 #   status DIR              show log, status, installed skills and agents
 # Add a command here for each new setup a scenario needs, rather than editing a fixture by hand.
@@ -672,6 +673,17 @@ feature-branch)
   git -C "$2" branch --show-current
   git -C "$2" log --oneline --graph --all
   ;;
+land-branch)
+  need_dir "${2:-}"; need_clean "$2"
+  name="${3:?branch name}"
+  git -C "$2" checkout -q "$name"
+  printf '\nNote: a refused payment leaves the order unchanged.\n' >> "$2/docs/wiki/order-payment.md"
+  commit "$2" "docs(wiki): say a refused payment changes nothing"
+  git -C "$2" checkout -q main
+  git -C "$2" -c user.name="Test User" -c user.email="test@example.invalid" merge -q --no-ff -m "Merge $name" "$name"
+  git -C "$2" checkout -q "$name"
+  git -C "$2" log --oneline --graph --all
+  ;;
 notes-repo)
   need_dir "${2:-}"
   [[ -d "$2/.scratch" ]] || { echo "error: no .scratch/ in $2 — run workspace or prd first" >&2; exit 1; }
@@ -698,6 +710,6 @@ status)
   if [[ -d "$2/.scratch/.git" ]]; then echo "--- notes repo"; git -C "$2/.scratch" log --oneline | wc -l; fi
   ;;
 *)
-  sed -n '2,27p' "$0"; exit 1
+  sed -n '2,28p' "$0"; exit 1
   ;;
 esac

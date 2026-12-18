@@ -7,7 +7,7 @@ This page answers one question: what do you do first, in a new project and in on
 Two things must be in place. Neither is repeated here.
 
 1. The skills are installed. Commands and the pinned install line are in the [README](https://github.com/kodingadventure/skeleton-skills/blob/main/README.md#install) and its [Prerequisites](https://github.com/kodingadventure/skeleton-skills/blob/main/README.md#prerequisites). You can also paste one sentence to your agent and let it do the setup: see [Let your agent set it up](https://github.com/kodingadventure/skeleton-skills/blob/main/README.md#let-your-agent-set-it-up).
-2. Your project is a git repository with at least one commit. Work on a branch or on `main`, as you like; `wrap-up` comes after the work is merged.
+2. Your project is a git repository with at least one commit. Work on a branch or on `main`, as you like; `wrap-up` runs once before the merge and once after it, or just once when you work on `main`.
 
 One more thing can wait: `/setup-matt-pocock-skills` (from the external `mattpocock/skills` suite; the README has the install line). It writes `docs/agents/` (`domain.md`, `issue-tracker.md`, `triage-labels.md`), which `refine-docs`, `update-wiki`, `github-new-issue` and `github-spin-off` read. You do not need it for your first workspace: `to-plan` and `execute-plan` carry on without it.
 
@@ -35,7 +35,7 @@ This expands "[Your first workspace](https://github.com/kodingadventure/skeleton
 4. Run `/to-plan for the <slug> workspace` to turn it into a phased plan. Plans carry `Review: guardian` by default.
 5. Run the plan with `/execute-plan` (this session, one item at a time) or `/guard-plan` (sub-agents that each do one phase). If unsure, start with `/execute-plan`. The difference is in [Skills that look alike](./skills-that-look-alike.md#execute-plan-and-guard-plan). Under `Review: guardian` each phase stops staged with "awaiting /review-phase": run `/review-phase` to check and commit it, then run `/execute-plan` again for the next phase. The first time, `verify` also creates `docs/agents/verify.md` and asks you one question (see below).
 6. Stop for the day with `/pause-here <slug>`. Come back with `/resume-here <slug>`: it takes the first next step itself. If it stops, run step 5 again.
-7. When the work is done, run `/wrap-up <slug>`. It moves what is worth keeping (decisions, terms, docs) into the repo and closes the workspace. See [Documentation and wrap-up](./documentation-and-wrap-up.md).
+7. When the work is done, run `/wrap-up <slug>` before you merge: it moves what is worth keeping (decisions, terms, docs) into the repo. Run it again after the merge to close the workspace. See [Documentation and wrap-up](./documentation-and-wrap-up.md).
 
 The same skill can be called in other ways; the [README](https://github.com/kodingadventure/skeleton-skills/blob/main/README.md#calling-a-skill) lists them.
 

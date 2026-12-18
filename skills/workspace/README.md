@@ -9,7 +9,7 @@ Feature workspaces: one git-ignored folder per feature or task, from an idea or 
 - **[discuss](./discuss/SKILL.md)** — Talks a topic through without starting work; loads only what the topic touches and records whatever gets settled.
 - **[so-far](./so-far/SKILL.md)** — Recaps a workspace for a user who lost the thread: stages of work, decisions with how each was made (reviewed, unread, skipped), why the next step is next. Read-only.
 - **[spin-off](./spin-off/SKILL.md)** — Hands one thread of the current session to a workspace (a brief + a next step), or starts a new one: `PRD.md` and a brief written from that thread only, then `kickoff` sets it up. The model may invoke it on its own; the user still confirms the slice and the destination.
-- **[wrap-up](./wrap-up/SKILL.md)** — Closes a finished workspace: ADRs still owed, findings triaged into the repo, final report, `INDEX.md` row to `## Shipped`; the user deletes the folder.
+- **[wrap-up](./wrap-up/SKILL.md)** — Closes a finished workspace in two visits: before the merge, ADRs still owed and findings go into the repo on the feature branch; after it, final report and `INDEX.md` row to `## Shipped`; the user deletes the folder.
 - **[msg](./msg/SKILL.md)** — Drafts a chat message to a teammate from a question file or workspace file, in the tone recorded in `TEAM.md`, next to the workspace root's `INDEX.md`.
 
 ## The flow
@@ -28,7 +28,8 @@ Feature workspaces: one git-ignored folder per feature or task, from an idea or 
  * A thread from another session  /spin-off <slug> | new <slug>
 5. Stop for today                 /pause-here <slug>
 6. Next session                   /resume-here <slug>  → back to 4
-7. Feature done                   /wrap-up <slug>  → final report; the user deletes the folder
+7. Feature done, not merged yet   /wrap-up <slug>  → repo notes on the feature branch, then you merge
+8. Merged                         /wrap-up <slug>  → final report; the user deletes the folder
 ```
 
 ## Layout
